@@ -2975,7 +2975,7 @@ impl Workbench {
             settled = rows;
             Ok(stored)
         };
-        let stored = if let (Some(authority), WbEvent::TurnEnd { turn_id, .. }) = (setup_authority, &event) {
+        let stored = if let WbEvent::TurnEnd { turn_id, .. } = &event {
             // Readers that find the turn end wait for its provenance before they frame a result.
             let mut provenance = self.setup_provenance();
             let stored = append(&store, &event)?;
@@ -2985,7 +2985,7 @@ impl Workbench {
                     seq: stored.seq,
                     turn: turn_id.clone(),
                 },
-                authority,
+                setup_authority,
             );
             stored
         } else {
