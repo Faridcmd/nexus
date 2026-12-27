@@ -211,7 +211,8 @@ pub struct ReportOutput {
 /// Supplies the environment for `.agents/resume`. The hook waits while this returns `None`.
 pub type ResumeEnv = Arc<dyn Fn() -> Option<Vec<(String, String)>> + Send + Sync>;
 
-/// The saved state: the step, and where the repository is once its folder was chosen.
+/// The saved state: the step, and where the repository is once its folder was chosen. The programs that bring the
+/// person's sign-ins read `state` with `sed`, which takes the last field of that name: no part of it may have one too.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Saved {
@@ -254,6 +255,9 @@ struct Saved {
     /// How the setup that ran behind no session ended, until one tells it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     end: Option<behind::End>,
+    /// What the script that runs behind the sessions began with, until it ran again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    began: Vec<clone::Began>,
 }
 
 #[derive(Default)]
@@ -302,6 +306,8 @@ struct Inner {
     behind: Option<behind::Behind>,
     /// How the last one that did ended.
     end: Option<behind::End>,
+    /// Each repository when the script behind the sessions began, primary first. None: it does not run again.
+    began: Vec<clone::Began>,
     /// The clones' history, which waits until the script no longer works in them.
     history: Option<clone::HistoryAfterSetup>,
     /// The setup is over, but a process of its user may live: the state on disk stays `setup`, so the person's sign-ins
@@ -330,7 +336,7 @@ pub struct Setup(Arc<Mutex<Inner>>);
 pub enum Start {
     Clone,
     SetupAt(PathBuf),
-    /// The host stopped while the script ran behind its sessions: it does not run again, and they hear that.
+    /// The host stopped while the script ran behind its sessions, which go on.
     CutOff(PathBuf),
 }
 
@@ -373,17 +379,18 @@ impl Setup {
             inner.end = saved.end.clone();
         }
         let start = match saved {
-            // Cut off behind its sessions, which go on. The clone holds their work now, so the script gets no copy of
-            // it.
+            // Cut off behind its sessions, which go on. The clone holds their work now.
             Some(Saved {
                 state,
                 project_id: Some(project_id),
                 path: Some(path),
                 sessions,
+                began,
                 ..
             }) if state == "setup" && path.join(".git").is_dir() => {
                 inner.path = Some(path.clone());
                 inner.cloned = true;
+                inner.began = began;
                 inner.phase = Some(Phase::Ready { project_id });
                 inner.behind = Some(behind::Behind {
                     sessions,
@@ -724,6 +731,7 @@ impl Setup {
         }
         inner.sibling_paths = there;
         inner.phase = Some(Phase::Setup);
+        inner.began = Vec::new();
         inner.start.begin(StepKind::Setup, now_ms());
         save(&inner, "setup");
     }
@@ -741,6 +749,14 @@ impl Setup {
         if matches!(inner.phase, Some(Phase::Ready { .. })) && inner.start.end(now_ms()) {
             save(&inner, "ready");
         }
+    }
+
+    /// Keeps what a run of the script says beside how it ended.
+    fn reported(&self, report: clone::RunReport) {
+        let mut inner = self.inner();
+        inner.failure_report = report.failure;
+        inner.changes = report.changes;
+        inner.changes_told = false;
     }
 
     /// What the script changed that the repositories did not get, until a session told it.
@@ -964,9 +980,10 @@ fn begin_at(steps: &mut Record, start: Option<&Start>) {
 }
 
 /// Saves the state as `state`. A failure is only logged: the setup goes on, and a restart runs it again.
-fn save(inner: &Inner, state: &str) {
+/// Saves the setup with `state`, whole or not at all. False when it could not: the file is as it was before.
+fn save(inner: &Inner, state: &str) -> bool {
     let (Some(file), Some(repo)) = (&inner.file, &inner.repo) else {
-        return;
+        return true;
     };
     let saved = Saved {
         repo: repo.clone(),
@@ -1000,17 +1017,20 @@ fn save(inner: &Inner, state: &str) {
             .map(|behind| behind.sessions.clone())
             .unwrap_or_default(),
         end: inner.end.clone().filter(|_| !inner.changes_told),
+        began: inner.began.clone(),
     };
     let text = serde_json::to_string_pretty(&saved).unwrap_or_default();
     if let Some(folder) = file.parent() {
         let _ = std::fs::create_dir_all(folder);
     }
-    if let Err(error) = std::fs::write(file, format!("{text}\n")) {
-        eprintln!(
-            "nexus-workbench: could not save the setup's state in {}: {error}",
-            file.display()
-        );
-    }
+    crate::private_fs::write(file, format!("{text}\n").as_bytes())
+        .inspect_err(|error| {
+            eprintln!(
+                "nexus-workbench: could not save the setup's state in {}: {error}",
+                file.display()
+            );
+        })
+        .is_ok()
 }
 
 /// Runs `.agents/resume` for at most `limit` after setup is ready and `agent.env` contains an allowed pair.
@@ -1134,24 +1154,53 @@ pub fn run(
         let secrets = setup_secrets(secrets)?;
         let mut report = clone::RunReport::default();
         let copied = || {
+            let repos: Vec<&Path> = std::iter::once(dest)
+                .chain(others.iter().map(PathBuf::as_path))
+                .collect();
+            setup.began_with(clone::as_they_are(&repos, path));
             setup.release_history();
             early(dest);
         };
         let early = setup.early().then_some(&copied as clone::Early);
         let result = clone::project_setup(dest, others, name, home, path, &secrets, &|_| {}, early, &mut report);
-        let mut inner = setup.inner();
-        inner.failure_report = report.failure;
-        inner.changes = report.changes;
-        inner.changes_told = false;
-        drop(inner);
+        setup.reported(report);
         result
     };
+    if let Start::CutOff(dest) = start {
+        return run_again(setup, &dest, home, path, secrets).map(|()| dest);
+    }
     let steps = Steps {
         warm: &warm,
         fetch: &clone::clone_with,
         agents: &agents,
     };
     run_with(setup, repo, siblings, start, home, path, auth, known, &steps)
+}
+
+/// Runs the script of a setup that was cut off behind its sessions once more, apart from them. An error when it failed,
+/// or did not run: it did already, or this machine cannot keep it apart now.
+fn run_again(
+    setup: &Setup,
+    dest: &Path,
+    home: &Path,
+    path: &str,
+    secrets: &dyn Fn() -> Result<Secrets, String>,
+) -> Result<(), String> {
+    // Taken first, on the disk too: a script that stops the host does not run a third time, and one that filled the
+    // disk does not run again.
+    let began = setup.take_began();
+    if !clone::setup_cut_off(dest, home) || began.is_empty() {
+        return Err(behind::CUT_OFF.into());
+    }
+    eprintln!("nexus-workbench: setup: it was cut off, and runs again");
+    let secrets = setup_secrets(secrets)?;
+    let (script, name) = script_to_run(setup.script());
+    install_script(dest, &script)?;
+    let mut report = clone::RunReport::default();
+    let others = setup.sibling_folders();
+    let ran = clone::setup_again(dest, &others, name, home, path, &secrets, &began, &mut report);
+    setup.reported(report);
+    ran.unwrap_or_else(|| Err(behind::CUT_OFF.into()))
 }
 
 /// The project's secrets for its setup script, asked of `secrets`. A script always runs (the saved one or the Nexus
@@ -1208,10 +1257,8 @@ fn run_with(
             }
             dest
         }
-        Start::CutOff(dest) => {
-            clone::setup_cut_off(&dest, home);
-            return Err(behind::CUT_OFF.into());
-        }
+        // [`run`] did it.
+        Start::CutOff(_) => return Err(behind::CUT_OFF.into()),
         Start::Clone => {
             let cloned = (|| {
                 let source = source(repo).ok_or_else(|| format!("{repo} is not a GitHub repository."))?;

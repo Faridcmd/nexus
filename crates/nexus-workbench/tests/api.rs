@@ -2056,10 +2056,7 @@ async fn a_session_works_while_the_setup_runs_and_hears_how_it_ended() {
     })
     .await;
     let result = std::fs::read_to_string(s.machine.home.join(".nexus/setup-result")).unwrap_or_default();
-    assert!(
-        result.contains("cut off") && result.contains(".git/nexus-setup"),
-        "{result}"
-    );
+    assert!(result.contains("cut off") && result.contains("yourself"), "{result}");
     assert!(!prompts().contains("cut off"));
     // The agent hears it with the next message.
     call(
