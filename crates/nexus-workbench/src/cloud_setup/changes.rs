@@ -103,7 +103,7 @@ impl Changes {
             self.files.join(", ")
         );
         let row = WbEvent::Setup {
-            id: format!("setup_{thread_id}"),
+            id: format!("setup_changes_{thread_id}"),
             command: "Changes that are not applied".into(),
             status: SetupStatus::Done,
             output: self.diff.clone(),

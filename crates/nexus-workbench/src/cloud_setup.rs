@@ -55,6 +55,7 @@ use crate::now_ms;
 use crate::project_env::{self, Secrets};
 pub use changes::Changes;
 
+pub(crate) mod behind;
 pub(crate) mod changes;
 mod history;
 mod siblings;
@@ -102,6 +103,11 @@ pub trait TokenSource: Send + Sync {
     /// failure is only logged by the caller's source, and an older Gateway that does not know the call is not an
     /// error. Nothing by default.
     fn clone_done(&self) -> BoxFuture<'static, ()> {
+        Box::pin(async {})
+    }
+
+    /// The setup script ended well, maybe long after [`TokenSource::done`] ([`behind`]). As [`TokenSource::clone_done`].
+    fn setup_ended(&self) -> BoxFuture<'static, ()> {
         Box::pin(async {})
     }
 }
@@ -185,6 +191,8 @@ pub struct View {
     pub repos: Vec<RepoView>,
     /// The start's steps with their times ([`crate::cloud_start`]). None when the machine recorded none.
     pub start: Option<StartSteps>,
+    /// The setup script still runs behind a machine that is `ready` ([`behind`]).
+    pub setup_runs: bool,
 }
 
 /// A failure reason plus any complete, unshortened command output.
@@ -240,6 +248,12 @@ struct Saved {
     /// Whether a session told `changes`.
     #[serde(default)]
     changes_told: bool,
+    /// The sessions that work while the setup runs ([`behind`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    sessions: Vec<String>,
+    /// How the setup that ran behind no session ended, until one tells it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    end: Option<behind::End>,
 }
 
 #[derive(Default)]
@@ -282,9 +296,26 @@ struct Inner {
     /// What the last run of the script changed that the repositories did not get.
     changes: Option<Changes>,
     changes_told: bool,
+    /// Whether the agent may start while the script runs.
+    early: bool,
+    /// The script runs behind the machine's sessions.
+    behind: Option<behind::Behind>,
+    /// How the last one that did ended.
+    end: Option<behind::End>,
+    /// The clones' history, which waits until the script no longer works in them.
+    history: Option<clone::HistoryAfterSetup>,
     /// The setup is over, but a process of its user may live: the state on disk stays `setup`, so the person's sign-ins
     /// wait.
     held: bool,
+}
+
+/// Whether a process of the setup's user may live.
+fn script_lives() -> bool {
+    #[cfg(target_os = "linux")]
+    // Never in the unit tests: another test may run a script as the setup's user meanwhile.
+    return !cfg!(test) && crate::setup_user::lives();
+    #[cfg(not(target_os = "linux"))]
+    false
 }
 
 /// How often the host tries to end what is left of a setup that is over.
@@ -299,6 +330,8 @@ pub struct Setup(Arc<Mutex<Inner>>);
 pub enum Start {
     Clone,
     SetupAt(PathBuf),
+    /// The host stopped while the script ran behind its sessions: it does not run again, and they hear that.
+    CutOff(PathBuf),
 }
 
 impl Setup {
@@ -337,8 +370,27 @@ impl Setup {
             inner.start = saved.start.clone();
             inner.changes = saved.changes.clone();
             inner.changes_told = saved.changes_told;
+            inner.end = saved.end.clone();
         }
         let start = match saved {
+            // Cut off behind its sessions, which go on. The clone holds their work now, so the script gets no copy of
+            // it.
+            Some(Saved {
+                state,
+                project_id: Some(project_id),
+                path: Some(path),
+                sessions,
+                ..
+            }) if state == "setup" && path.join(".git").is_dir() => {
+                inner.path = Some(path.clone());
+                inner.cloned = true;
+                inner.phase = Some(Phase::Ready { project_id });
+                inner.behind = Some(behind::Behind {
+                    sessions,
+                    since: now_ms(),
+                });
+                return Some(Start::CutOff(path));
+            }
             Some(Saved {
                 state,
                 project_id: Some(project_id),
@@ -554,7 +606,7 @@ impl Setup {
     /// Takes the hook folder and environment when setup is ready, the host supplies an environment, and no hook runs.
     pub(crate) fn take_resume(&self) -> Option<(PathBuf, Vec<(String, String)>)> {
         let mut inner = self.inner();
-        if inner.resuming || !matches!(inner.phase, Some(Phase::Ready { .. })) {
+        if inner.resuming || inner.held || inner.behind.is_some() || !matches!(inner.phase, Some(Phase::Ready { .. })) {
             return None;
         }
         let path = inner.path.clone()?;
@@ -597,9 +649,22 @@ impl Setup {
         self.inner().token.clone()
     }
 
-    /// Whether the setup clones or runs the setup script now.
+    /// Whether the setup clones or runs the setup script now, also behind the machine's sessions.
     pub fn running(&self) -> bool {
-        matches!(self.inner().phase, Some(Phase::Cloning(_) | Phase::Setup))
+        let inner = self.inner();
+        inner.behind.is_some() || getting_ready(&inner)
+    }
+
+    /// Whether the machine is not ready yet.
+    pub(crate) fn getting_ready(&self) -> bool {
+        getting_ready(&self.inner())
+    }
+
+    /// Lets the clones fetch their history: the script no longer works in them.
+    fn release_history(&self) {
+        // Dropped with the lock free: it asks for tokens.
+        let history = self.inner().history.take();
+        drop(history);
     }
 
     /// From failed to running again (Try again), and where the run starts: only the setup script when that is what
@@ -698,22 +763,24 @@ impl Setup {
     }
 
     pub fn fail(&self, reason: String) {
+        let held = script_lives();
+        self.fail_held(reason, held);
+        if held {
+            self.end_the_rest();
+        }
+    }
+
+    /// Ends what is left of a setup that is over, however long that takes.
+    fn end_the_rest(&self) {
         #[cfg(target_os = "linux")]
         {
-            // Never in the unit tests: another test may run a script as the setup's user meanwhile.
-            let held = !cfg!(test) && crate::setup_user::lives();
-            self.fail_held(reason, held);
-            if held {
-                let setup = self.clone();
-                std::thread::spawn(move || {
-                    while !setup.let_go(&crate::setup_user::end_once) {
-                        std::thread::sleep(LET_GO);
-                    }
-                });
-            }
+            let setup = self.clone();
+            std::thread::spawn(move || {
+                while !setup.let_go(&crate::setup_user::end_once_and_open) {
+                    std::thread::sleep(LET_GO);
+                }
+            });
         }
-        #[cfg(not(target_os = "linux"))]
-        self.fail_held(reason, false);
     }
 
     /// Whether nothing is held any more. `end` tries to end what is left; a setup that began again ends it itself.
@@ -727,6 +794,7 @@ impl Setup {
             inner.held = false;
             let state = match inner.phase {
                 Some(Phase::Failed { .. }) => "failed",
+                Some(Phase::Ready { .. }) => "ready",
                 _ => "withdrawn",
             };
             save(&inner, state);
@@ -832,6 +900,7 @@ impl Setup {
             left_out: Vec::new(),
             repos: Vec::new(),
             start: None,
+            setup_runs: false,
         };
         if phase == Phase::Idle {
             return view;
@@ -855,6 +924,7 @@ impl Setup {
                 Some(found) => {
                     view.state = "ready";
                     view.project = Some(found);
+                    view.setup_runs = self.runs_behind();
                 }
                 // The person removed its project since: the machine has no setup of its own to wait for.
                 None => {
@@ -876,6 +946,10 @@ impl Setup {
     }
 }
 
+fn getting_ready(inner: &Inner) -> bool {
+    matches!(inner.phase, Some(Phase::Cloning(_) | Phase::Setup))
+}
+
 /// The start's step a run begins with. None: nothing runs, and the steps stay as they are.
 fn begin_at(steps: &mut Record, start: Option<&Start>) {
     match start {
@@ -884,6 +958,7 @@ fn begin_at(steps: &mut Record, start: Option<&Start>) {
             steps.begin(StepKind::Code, now_ms());
         }
         Some(Start::SetupAt(_)) => steps.begin(StepKind::Setup, now_ms()),
+        Some(Start::CutOff(_)) => {}
         None => {}
     }
 }
@@ -895,7 +970,12 @@ fn save(inner: &Inner, state: &str) {
     };
     let saved = Saved {
         repo: repo.clone(),
-        state: if inner.held { "setup" } else { state }.into(),
+        state: if inner.held {
+            "setup"
+        } else {
+            behind::saved_as(inner, state)
+        }
+        .into(),
         path: inner.path.clone(),
         project_id: match &inner.phase {
             Some(Phase::Ready { project_id }) => Some(project_id.clone()),
@@ -914,6 +994,12 @@ fn save(inner: &Inner, state: &str) {
         start: inner.start.clone(),
         changes: inner.changes.clone(),
         changes_told: inner.changes_told,
+        sessions: inner
+            .behind
+            .as_ref()
+            .map(|behind| behind.sessions.clone())
+            .unwrap_or_default(),
+        end: inner.end.clone().filter(|_| !inner.changes_told),
     };
     let text = serde_json::to_string_pretty(&saved).unwrap_or_default();
     if let Some(folder) = file.parent() {
@@ -1024,6 +1110,8 @@ pub async fn sibling_auths(siblings: &[Sibling]) -> Vec<SiblingAuth> {
 /// a failed setup script fails the run, whatever `known` says, and its clone stays.
 /// `secrets` gives the project's for its setup ([`project_env::Phase::Setup`]), asked just before the script runs:
 /// only it gets them. When they cannot be had, the setup fails with why, and Try again asks again.
+/// `early` runs once the script has copies of its own and no longer works in the clones, before it starts: the machine
+/// may be ready then ([`behind`]). Not called for a script that keeps the agent waiting.
 #[allow(clippy::too_many_arguments)]
 pub fn run(
     setup: &Setup,
@@ -1035,6 +1123,7 @@ pub fn run(
     auth: Option<&GithubAuth>,
     known: &dyn Fn(&Path) -> bool,
     secrets: &dyn Fn() -> Result<Secrets, String>,
+    early: &dyn Fn(&Path),
 ) -> Result<PathBuf, String> {
     let checkout = setup.checkout();
     let parent = setup.parent();
@@ -1044,7 +1133,12 @@ pub fn run(
     let agents = |dest: &Path, others: &[PathBuf], name: &str| {
         let secrets = setup_secrets(secrets)?;
         let mut report = clone::RunReport::default();
-        let result = clone::project_setup(dest, others, name, home, path, &secrets, &|_| {}, &mut report);
+        let copied = || {
+            setup.release_history();
+            early(dest);
+        };
+        let early = setup.early().then_some(&copied as clone::Early);
+        let result = clone::project_setup(dest, others, name, home, path, &secrets, &|_| {}, early, &mut report);
         let mut inner = setup.inner();
         inner.failure_report = report.failure;
         inner.changes = report.changes;
@@ -1114,6 +1208,10 @@ fn run_with(
             }
             dest
         }
+        Start::CutOff(dest) => {
+            clone::setup_cut_off(&dest, home);
+            return Err(behind::CUT_OFF.into());
+        }
         Start::Clone => {
             let cloned = (|| {
                 let source = source(repo).ok_or_else(|| format!("{repo} is not a GitHub repository."))?;
@@ -1151,12 +1249,13 @@ fn run_with(
             }
         }
     };
+    let (siblings, tokens) = (setup.sibling_folders(), setup.history_tokens());
     // The clones' history arrives once the setup gave them back to the host's user, when this goes.
-    let _history = clone::HistoryAfterSetup::new(
-        std::iter::once(dest.clone()).chain(setup.sibling_folders()).collect(),
-        path,
-    )
-    .with_tokens(setup.history_tokens());
+    setup.inner().history = Some(
+        clone::HistoryAfterSetup::new(std::iter::once(dest.clone()).chain(siblings).collect(), path)
+            .with_tokens(tokens),
+    );
+    let _release = ReleaseHistory(setup);
     setup.setting_up(&dest);
     // Written for each run: a script an earlier run left never runs in place of this one.
     let (script, name) = script_to_run(setup.script());
@@ -1167,6 +1266,15 @@ fn run_with(
     }
     ran?;
     Ok(dest)
+}
+
+/// Lets the history go when the run ends, however it ends.
+struct ReleaseHistory<'a>(&'a Setup);
+
+impl Drop for ReleaseHistory<'_> {
+    fn drop(&mut self) {
+        self.0.release_history();
+    }
 }
 
 /// The script a run writes and runs, and what it calls it: the project's saved script, or else the Nexus default.

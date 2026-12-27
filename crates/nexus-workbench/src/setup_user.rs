@@ -24,6 +24,9 @@
 //! A machine that cannot copy (a full disk) or mount ([`can_mount`]) hands over the clones themselves, and takes them
 //! back in step 6 before git reads their config as the host. Until step 5 left no process, they stay the user's.
 //!
+//! While an agent works beside the script, the user also sees only its own processes ([`MOUNT`]) and reaches only its own
+//! local ports ([`ports`]).
+//!
 //! The host's state (`setup.json`) and the files the preparation waits on stay in `~/.nexus/host`, which the user can
 //! neither read nor write.
 
@@ -32,6 +35,8 @@ use std::time::{Duration, Instant};
 
 use crate::project_env::{self, Secrets};
 use crate::{git, process};
+
+pub(crate) mod ports;
 
 /// The OS user the setup script runs as.
 pub const USER: &str = "nexus-setup";
@@ -75,15 +80,18 @@ pub(crate) struct Mount {
 }
 
 /// As root, in a mount namespace of its own: puts `$1` copies in place of their clones (two arguments each), then runs
-/// the rest. When a mount fails nothing runs, so a script never runs in a clone by mistake.
+/// the rest. When a mount fails nothing runs, so a script never runs in a clone by mistake. With `hide` first, the run
+/// sees no process but its user's own: an agent works on the machine meanwhile, and a command line may hold what is not
+/// the script's.
 const MOUNT: &str = r#"set -eu
-n="$1"; shift
+[ "$1" != hide ] || mount -t proc -o nosuid,nodev,noexec,hidepid=2 proc /proc
+n="$2"; shift 2
 while [ "$n" -gt 0 ]; do mount --bind -- "$1" "$2"; shift 2; n=$((n - 1)); done
 exec "$@"
 "#;
 
 /// The arguments that run what follows them with `mounts` in place. Nothing without any.
-fn mounted(mounts: &[Mount]) -> Vec<std::ffi::OsString> {
+fn mounted(mounts: &[Mount], hide: bool) -> Vec<std::ffi::OsString> {
     if mounts.is_empty() {
         return Vec::new();
     }
@@ -100,6 +108,7 @@ fn mounted(mounts: &[Mount]) -> Vec<std::ffi::OsString> {
     .iter()
     .map(std::ffi::OsString::from)
     .collect();
+    args.push(if hide { "hide" } else { "show" }.into());
     args.push(mounts.len().to_string().into());
     for mount in mounts {
         args.push(mount.copy.clone().into_os_string());
@@ -108,9 +117,9 @@ fn mounted(mounts: &[Mount]) -> Vec<std::ffi::OsString> {
     args
 }
 
-/// Whether this machine lets a run have `mounts`. Err: why not.
-pub(crate) fn can_mount(mounts: &[Mount]) -> Result<(), String> {
-    let mut args = mounted(mounts);
+/// Whether this machine lets a run have `mounts`, and with `hide` be kept from others' processes. Err: why not.
+pub(crate) fn can_mount(mounts: &[Mount], hide: bool) -> Result<(), String> {
+    let mut args = mounted(mounts, hide);
     args.push("true".into());
     sudo(&args.iter().map(std::ffi::OsString::as_os_str).collect::<Vec<_>>())
 }
@@ -247,6 +256,7 @@ fn command(
     script: &Path,
     dest: &Path,
     mounts: &[Mount],
+    hide: bool,
     path: &str,
     run_var: &str,
     run_id: &str,
@@ -263,7 +273,7 @@ fn command(
             .arg("--");
     }
     command
-        .args(mounted(mounts))
+        .args(mounted(mounts, hide))
         .arg("setpriv")
         .arg(format!("--reuid={USER}"))
         .arg(format!("--regid={USER}"))
@@ -317,6 +327,7 @@ pub(crate) fn run(
     script: &Path,
     dest: &Path,
     mounts: &[Mount],
+    hide: bool,
     path: &str,
     run_var: &str,
     run_id: &str,
@@ -326,7 +337,7 @@ pub(crate) fn run(
 ) -> Run {
     let exports = !secrets.is_empty();
     let ran = git::output_ending_all_until_silent(
-        command(script, dest, mounts, path, run_var, run_id, exports, can_group()),
+        command(script, dest, mounts, hide, path, run_var, run_id, exports, can_group()),
         exports.then(|| secrets.export_input()),
         silence,
         &|| {
@@ -354,6 +365,15 @@ pub(crate) fn end_once() -> bool {
         Ok(Some(uid)) => kill_all().is_ok() && left(uid) == Ok(0),
         Err(_) => false,
     }
+}
+
+/// [`end_once`], which also takes the port rules away once none is left.
+pub(crate) fn end_once_and_open() -> bool {
+    let ended = end_once();
+    if ended {
+        ports::open();
+    }
+    ended
 }
 
 /// Whether a process of the user lives, or that cannot be known.
@@ -900,6 +920,35 @@ env -u NEXUS_SETUP_RUN sh -c 'sleep 33' >/dev/null 2>&1 &
         assert!(!lives(), "the earlier script still runs");
         assert_eq!(std::fs::read_dir(&copies).map(|entries| entries.count()).ok(), Some(0));
 
+        // An agent works in the clone while the script runs, and the script sees none of the host's processes.
+        write(
+            &repo.join(crate::clone::SAVED_SETUP),
+            "#!/bin/sh\ncd web\nps -e -o user:32= | sort -u > users.txt\necho v4 > lock.txt\ncat work.txt > found.txt\nexit 0\n",
+            0o755,
+        );
+        let worked = std::cell::Cell::new(false);
+        let agent = || {
+            write(&repo.join("work.txt"), "the agent's\n", 0o644);
+            worked.set(true);
+        };
+        let (early, report) =
+            crate::clone::run_project_setup_early(&repo, &home, path, Duration::from_secs(30), &agent, end_all);
+        early.unwrap_or_else(|e| panic!("{e}"));
+        assert!(worked.get(), "the agent never started");
+        let read = |file: &str| std::fs::read_to_string(repo.join(file)).unwrap_or_default();
+        assert_eq!(read("users.txt").trim(), USER, "the script saw other processes");
+        assert_eq!(read("found.txt"), "", "the script saw the agent's work");
+        assert_eq!(
+            (read("work.txt"), read("lock.txt")),
+            ("the agent's\n".into(), "v1\n".into())
+        );
+        assert_eq!(
+            report.changes.map(|changes| changes.files),
+            Some(vec!["web/lock.txt".to_string()])
+        );
+
+        ports::tests::the_script_reaches_only_its_own_ports_while_an_agent_works(&repo, &home, path);
+
         // One that fails delivers nothing, so the next one starts clean.
         write(
             &repo.join(crate::clone::SAVED_SETUP),
@@ -1102,7 +1151,7 @@ env -u NEXUS_SETUP_RUN sh -c 'sleep 33' >/dev/null 2>&1 &
             .unwrap_or_else(|e| panic!("{e}"));
         let began = Path::new(HOME).join("began");
         let file = Path::new("/bin/sh");
-        let mut command = command(file, repo, &[], path, "NEXUS_SETUP_RUN", "cut", false, true);
+        let mut command = command(file, repo, &[], false, path, "NEXUS_SETUP_RUN", "cut", false, true);
         let mut host = command
             .arg("-c")
             .arg(format!(
