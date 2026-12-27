@@ -10,6 +10,7 @@ import { servedTransport } from '@shared/served'
 import { Auth } from './auth'
 import { Carry } from './carry'
 import { ownFolders } from './carry/own'
+import { bringConnectors, bringSettings, endOlder, oldSecret, oldSignIn, stoppedByUpdate, working } from './carry/takeOver'
 import { Cloud } from './cloud'
 import { codeOf } from './rpc/code'
 import type { HostContext } from './context'
@@ -17,7 +18,7 @@ import { bridge, cutsWindows, TOKEN_EXPIRED } from './core'
 import { LocalService, wsTransport } from './local'
 import { log, toMain } from './log'
 import { NexusAgent, serveHere } from './nexus'
-import { dataDir, INSTALLED_ID, installedAppThere, installedDataDir } from './paths'
+import { dataDir, INSTALLED_ID, installedAppThere, installedDataDir, tookPlace } from './paths'
 import { Plans } from './plans'
 import { dropApprovals } from './plans/approval'
 import { withoutTokens } from '@shared/planToken'
@@ -59,9 +60,25 @@ const askSeal = (text: string, open: boolean) =>
   })
 sealWith({ seal: async (text) => (await askSeal(text, false)) ?? '', open: (text) => askSeal(text, true) })
 
+/** Main reads these, by number. */
+const secrets = new Map<number, (text: string | null) => void>()
+const askOldSecret = oldSecret(
+  (account) =>
+    new Promise((resolve) => {
+      const id = ++lastSeal
+      secrets.set(id, resolve)
+      toMain({ kind: 'old-secret', id, account })
+    }),
+)
+
 async function start({ appVersion, hostBinary, packaged, replaces }: Extract<MainToHost, { kind: 'config' }>) {
   const client = `desktop-electron/${appVersion}`
+  /** This build is installed over the older Nexus app, so what only one app may have is this one's now. */
+  const place = replaces === INSTALLED_ID
+  tookPlace(place)
+  if (place) bringSettings()
   const auth = new Auth(client)
+  if (place) auth.earlier = (gateway) => oldSignIn(gateway, askOldSecret)
   const local = new LocalService(auth, hostBinary, { version: appVersion, packaged, allowed })
   let restoring = true
   let markRestored!: () => void
@@ -121,6 +138,9 @@ async function start({ appVersion, hostBinary, packaged, replaces }: Extract<Mai
     },
     // The windows read their lists again when they connect.
     () => endAll('local'),
+    undefined,
+    place ? takePlace : undefined,
+    (sessions) => place && toMain({ kind: 'agents-stopped-there', sessions }),
   )
   local.before = carry.before
   carry.unknown = () => local.missesInstalled()
@@ -137,7 +157,8 @@ async function start({ appVersion, hostBinary, packaged, replaces }: Extract<Mai
     broadcast('local.state', view)
     if (cutsWindows(view)) endAll('local')
     // Each time the engine is there: one that ended halfway, or the older app that still ran, is asked again so.
-    if (view.state === 'ready') void ownFolders({ from: installedDataDir(), to: dataDir(), replaced: replaces === INSTALLED_ID && !installedAppThere(), engine: local })
+    if (view.state === 'ready') void ownFolders({ from: installedDataDir(), to: dataDir(), replaced: place && !installedAppThere(), engine: local })
+    if (view.state === 'ready' && place) void bringConnectors(local, askOldSecret).catch((error: Error) => log('warn', `connectors of the older app: ${error.message}`))
     if (view.state === 'ready') news.start('local', local.core())
     else if (view.state !== 'offline') news.stop('local')
   })
@@ -163,6 +184,17 @@ async function start({ appVersion, hostBinary, packaged, replaces }: Extract<Mai
   broadcast('auth.state', auth.state())
   void plans.settle().then(() => plans.bots.begin())
   await local.start()
+}
+
+/** Before the sessions are read. False: somebody still has them, and what only one app may have stays there. */
+async function takePlace() {
+  const from = installedDataDir()
+  if (!from) return {}
+  // Before its service ends: that marks them as interrupted.
+  const stopped = working(from)
+  const whole = await endOlder(from)
+  if (!whole) log('warn', 'the older app is still open, so its schedules and waiting messages stay there for now')
+  return { whole, second: installedAppThere(), stopped: whole ? [...new Set([...stopped, ...stoppedByUpdate()])] : [] }
 }
 
 async function answer(method: HostMethod, params: unknown, { auth, ...rest }: HostContext): Promise<unknown> {
@@ -236,6 +268,9 @@ process.parentPort.on('message', ({ data, ports: [port] }) => {
     case 'sealed':
       seals.get(message.id)?.(message)
       return void seals.delete(message.id)
+    case 'old-secret':
+      secrets.get(message.id)?.(message.text)
+      return void secrets.delete(message.id)
     case 'stop-session':
       return void ready.then(({ news }) => news.stopSession(message.session))
     case 'detach':
