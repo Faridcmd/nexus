@@ -45,19 +45,29 @@ mod pdf_cards;
 mod pdf_contents;
 mod pdf_find;
 mod pdf_flags;
+mod pdf_ink;
 mod pdf_marks;
 mod pdf_memory;
+mod pdf_notes_list;
+mod pdf_passages;
 mod pdf_toolbar;
 use editor::{Draft, LocalDocument, Resolve};
 pub use pdf_cards::{DeletePdfNote, EditPdfNote, NOTE_EDITOR_CONTEXT, NOTE_KEYS_CONTEXT, NOTE_TOOL_KEYS, PdfNoteTool};
 pub use pdf_contents::CONTENTS_KEYS;
 pub use pdf_flags::{NextNote, PreviousNote};
+pub use pdf_ink::{ERASER_KEYS, PEN_KEYS, PdfEraserTool, PdfPenTool, UNDO_INK_KEYS, UndoPdfInk};
+pub use pdf_notes_list::NOTES_KEYS;
+pub use pdf_passages::{
+    HUE_KEYS, HighlightPdf, HighlightPdfApricot, HighlightPdfIce, HighlightPdfIris, HighlightPdfMint,
+    HighlightPdfOrchid, LAST_HUE_KEYS,
+};
 pub use pdf_toolbar::FOCUS_READING_KEYS;
 
 // Save the edited file (⌘S / Ctrl+S, `main.rs`): bound only while the open file can be saved, so Stash keeps the keys.
 // Copy the text selected on a PDF page (⌘C / Ctrl+C), or copy it with its citation (⇧⌘C / Ctrl+Shift+C), turn its
 // pages (← and →), zoom it (⌘+, ⌘−, ⌘0) and go back and forward over its jumps (⌘[ and ⌘]), while the page has focus.
-// Open and close its contents (⌥⌘3 / Ctrl+Shift+3) from the page or the contents. Find in it (⌘F), and go to the next
+// Open and close its contents (⌥⌘3 / Ctrl+Shift+3) and its Notes list (⌥⌘4 / Ctrl+Shift+4) from the page or the
+// sidebar. Find in it (⌘F), and go to the next
 // and previous match (⌘G, ⇧⌘G), from the page or the find bar. Focus reading (⌥⌘F / Ctrl+Alt+F) is the window's: the
 // Workbench that holds the Files tool takes it (`PdfFocus`).
 actions!(
@@ -75,6 +85,7 @@ actions!(
         PdfBack,
         PdfForward,
         TogglePdfContents,
+        TogglePdfNotes,
         FindInPdf,
         FindNextInPdf,
         FindPreviousInPdf,
@@ -1837,9 +1848,11 @@ impl FileView {
         // counted, and kept under the reader's cap (`pdf_memory.rs`).
         if pdf.mode != ReadMode::OnePage {
             self.prepare_canvas(window, cx);
+            self.prepare_pdf_ink(window, cx);
             self.hold_pdf_images(window, cx);
             return;
         }
+        self.prepare_pdf_ink(window, cx);
         self.hold_pdf_images(window, cx);
         let State::Ready {
             body: Body::Pdf(pdf), ..
@@ -2155,12 +2168,16 @@ impl FileView {
             if !dragged {
                 pdf.selection = None;
             }
+            let page = pdf.page.saturating_sub(1);
             let follow = pdf
                 .pressed_link
                 .take()
                 .filter(|pressed| !dragged && link.as_ref() == Some(pressed));
             if let Some(target) = follow {
                 self.follow(target, cx);
+            } else if !dragged && let Some(point) = point {
+                // A click on a highlight opens its popover (`pdf_passages.rs`).
+                self.click_passage(page, point, position, cx);
             }
         }
         cx.notify();
@@ -2231,8 +2248,9 @@ impl FileView {
         }
     }
 
-    /// Whether Escape is the PDF's now: from the page, a link preview or a menu to close, or a note's drag, typing,
-    /// menu, tool or selection to end (`pdf_cards.rs`); from the page or the find field, the find bar; from the go-to-page field, the field; from the contents' filter, text to clear or a
+    /// Whether Escape is the PDF's now: from the page, a link preview or a menu to close, a stroke being drawn to cancel
+    /// (`pdf_ink.rs`), or a note's drag, typing, menu, tool or selection to end (`pdf_cards.rs`); from the page or the
+    /// find field, the find bar; from the go-to-page field, the field; from the contents' filter, text to clear or a
     /// sidebar over the pages to close. The window's own Escape (leaving focus reading, putting a maximized Workbench
     /// back) waits for these.
     pub(super) fn pdf_takes_escape(&self, window: &Window, cx: &App) -> bool {
@@ -2251,12 +2269,18 @@ impl FileView {
             .is_some_and(|focus| focus.contains_focused(window, cx));
         let find = has_keys(pdf.find.field.as_ref().map(|(input, _)| input));
         let contents = &pdf.contents;
-        (page && (self.preview_shown() || self.flag_preview_shown() || pdf.view_menu || pdf.menu.is_some()))
-            || (page && pdf.notes.takes_escape())
+        (page
+            && (self.preview_shown()
+                || self.flag_preview_shown()
+                || pdf.view_menu
+                || pdf.menu.is_some()
+                || pdf.notes.passages.open()))
+            || (page && (pdf.notes.takes_escape() || pdf.notes.ink.takes_escape()))
             || (pdf.find.open && (page || find))
             || has_keys(pdf.goto.as_ref().map(|(input, _)| input))
             || (has_keys(contents.filter.as_ref().map(|(input, _)| input))
                 && (contents.filtering() || contents.overlays(self.width)))
+            || pdf_notes_list::takes_escape(pdf, self.width, window, cx)
     }
 
     /// Escape on the page closes the right-click menu or the View menu before it goes on (to focus reading's, say).
@@ -2317,7 +2341,9 @@ fn pdf_menu(pdf: &PdfPages, palette: Palette, cx: &mut Context<FileView>) -> Opt
                     .child(
                         row("pdf-menu-cite", "Copy with citation", cite_keys)
                             .on_click(cx.listener(|this, _, _, cx| this.copy_pdf(true, cx))),
-                    ),
+                    )
+                    // Highlight it in a colour, or add a note to it (`pdf_passages.rs`).
+                    .child(pdf_passages::menu_rows(palette, cx)),
             ),
         )
         .with_priority(2)
@@ -2534,7 +2560,8 @@ fn selectable_page(
     let palette = cx.global::<crate::pages::Theme>().0;
     let menu = pdf_menu(pdf, palette, cx);
     let page = pdf_cards::with_note_keys(pdf_find::with_find_keys(with_travel_keys(page, cx), cx), cx);
-    page.when_some(pdf.focus.as_ref(), |page, focus| page.track_focus(focus))
+    pdf_passages::with_passage_keys(pdf_ink::with_ink_keys(page, cx), cx)
+        .when_some(pdf.focus.as_ref(), |page, focus| page.track_focus(focus))
         .on_action(cx.listener(FileView::copy_selection))
         .on_action(cx.listener(FileView::copy_with_citation))
         .on_mouse_down(
@@ -2544,13 +2571,17 @@ fn selectable_page(
         .children(menu)
         .on_action(cx.listener(|this, _: &PdfPreviousPage, _, cx| this.turn(-1, cx)))
         .on_action(cx.listener(|this, _: &PdfNextPage, _, cx| this.turn(1, cx)))
-        // Escape ends a note's drag or typing, closes a menu, drops a note's tool or selection, else the find bar; with
-        // none of them it goes on.
+        // Escape cancels a stroke being drawn, ends a note's drag or typing, closes a passage's popover or a menu, drops a
+        // note's tool or selection, else the find bar; with none of them it goes on.
         .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
             if event.keystroke.key != "escape" {
                 return;
             }
-            if this.escape_note_edit(window, cx) || this.close_pdf_menus(cx) || this.escape_note_tools(window, cx) {
+            if this.cancel_ink(cx)
+                || this.escape_note_edit(window, cx)
+                || (this.close_passage_popover(cx) | this.close_pdf_menus(cx))
+                || this.escape_note_tools(window, cx)
+            {
                 cx.stop_propagation();
             } else if this.pdf_mut().is_some_and(|pdf| pdf.find.open) {
                 this.close_find(window, cx);
@@ -2627,6 +2658,7 @@ impl Render for FileView {
         }
         self.draw_pdf(window, cx);
         self.keep_find_indexing(cx);
+        self.keep_passages_found(cx);
         self.keep_contents_current();
         self.keep_pdf_reading(cx);
         let remote = self.remote();
