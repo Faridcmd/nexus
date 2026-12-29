@@ -8,7 +8,7 @@
 
 use crate::driver::PastPlan;
 use crate::event::{LimitStop, SessionAgent, ThreadSummary, TurnStatus, Via, WbEvent};
-use crate::limit_stop::resets_on;
+use crate::limit_stop::resets_soon;
 use crate::linked::Halt;
 use crate::plan_then_key::{self, PlanBack};
 use crate::restart_resume::is_cut;
@@ -236,11 +236,13 @@ pub(crate) fn person_picks_credits(workbench: &Workbench, thread_id: &str) -> Re
             model: summary.model.clone(),
             named: summary.model.clone().unwrap_or_default(),
             fast: summary.fast,
+            effort: summary.effort,
+            credits: true,
         };
         let plan = crate::accounts::plan(summary.agent);
         let said = WbEvent::notice(format!(
-            "Your {plan} usage credits pay until your {plan} plan resets {}.",
-            resets_on(resets_at, now_ms(), &chrono::Local)
+            "On {plan} usage credits until your plan resets {}.",
+            resets_soon(resets_at, now_ms(), &chrono::Local)
         ));
         store.save_payer(&record, Some(&back), &said)?
     };
@@ -261,7 +263,7 @@ pub(crate) fn person_picks_credits(workbench: &Workbench, thread_id: &str) -> Re
 pub(crate) fn person_stops_credits(workbench: &Workbench, thread_id: &str) -> Result<()> {
     let record = workbench.record(thread_id)?;
     let plan = crate::accounts::plan(record.summary.agent);
-    let said = WbEvent::notice(format!("Only your {plan} plan pays again."));
+    let said = WbEvent::notice(format!("Back on your {plan} plan."));
     workbench.store().forget_plan_back(thread_id)?;
     workbench.append(thread_id, said).map(|_| ())
 }
