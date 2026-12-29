@@ -153,6 +153,7 @@ mod own_sandbox;
 pub mod plan_book;
 pub mod plan_rule;
 pub mod plan_steps;
+mod plan_then_key;
 pub mod plan_tier;
 pub mod plans;
 pub mod plugins;
@@ -562,6 +563,11 @@ pub trait Host: Send + Sync + 'static {
     /// What Nexus keeps for every agent in a project of a scope's organization, by both ids. It never stops a start.
     fn cloud_instructions(&self, _: &str, _: &str) -> BoxFuture<'static, project_links::CloudInstructions> {
         Box::pin(async { Default::default() })
+    }
+    /// Whether the organization has a provider key of its own that `agent` runs on through Gateway, asked now: only then
+    /// the person can pick it for a session on their plan ([`plan_then_key`]).
+    fn own_key_pays(&self, _agent: SessionAgent) -> BoxFuture<'static, bool> {
+        Box::pin(async { false })
     }
     /// The plans a session on the person's plan can run on: each agent's own login and each extra account, with their
     /// limits ([`plans`]), for [`rotate`]. A host may answer for Claude only. None by default: sessions stay where they
@@ -1638,6 +1644,8 @@ struct Live {
     timers: Mutex<timers::Timers>,
     identity: Option<String>,
     agent: SessionAgent,
+    /// Who pays for this run.
+    via: Via,
     saved_provider: bool,
     context_from_usage_update: bool,
     /// Whether the agent takes the person's message in the middle of a turn. A driver that takes none would hold it where
@@ -3968,27 +3976,35 @@ impl Workbench {
             if now < resets_at.saturating_add(RESET_GRACE_MS) {
                 break;
             }
-            // Still scheduled when its person comes back.
-            if work_owner::waits(self, &thread_id) {
-                continue;
+            self.continue_scheduled(&thread_id).await;
+        }
+    }
+
+    /// Sends the Continue of a session's scheduled stop, once.
+    pub(crate) async fn continue_scheduled(&self, thread_id: &str) {
+        // Still scheduled when its person comes back.
+        if work_owner::waits(self, thread_id) {
+            return;
+        }
+        // Taken under the store's lock: of two calls, only the first finds it scheduled.
+        let mut taken = false;
+        let cleared = self.change_at(thread_id, false, |record| {
+            if record.summary.limited.is_some_and(|stop| stop.scheduled) {
+                record.summary.limited = None;
+                // A dormant session never continues by itself (`snooze.rs`): its stop just goes.
+                taken = !record.summary.dormant();
             }
-            // Taken under the store's lock: of two calls, only the first finds it scheduled.
-            let mut taken = false;
-            let cleared = self.change_at(&thread_id, false, |record| {
-                if record.summary.limited.is_some_and(|stop| stop.scheduled) {
-                    record.summary.limited = None;
-                    // A dormant session never continues by itself (`snooze.rs`): its stop just goes.
-                    taken = !record.summary.dormant();
-                }
-            });
-            if cleared.is_err() || !taken {
-                continue;
-            }
-            if let Err(error) = self.resume(&thread_id).await {
-                let text = format!("Nexus could not continue this session after its plan's limit reset: {error}");
-                if let Err(error) = self.append(&thread_id, WbEvent::notice(text)) {
-                    eprintln!("nexus-workbench: {thread_id}: {error}");
-                }
+        });
+        if cleared.is_err() || !taken {
+            return;
+        }
+        if let Err(error) = self.resume(thread_id).await {
+            let text = format!("Nexus could not continue this session after its plan's limit reset: {error}");
+            let said = self
+                .append(thread_id, WbEvent::notice(text))
+                .and_then(|_| plan_then_key::key_ended(self, thread_id, &error, false));
+            if let Err(error) = said {
+                eprintln!("nexus-workbench: {thread_id}: {error}");
             }
         }
     }
@@ -4951,6 +4967,7 @@ impl Workbench {
 
         let now = now_ms();
         let s = &source.summary;
+        let payer = plan_then_key::lasting_payer(self, s);
         let record = ThreadRecord {
             summary: ThreadSummary {
                 name: None,
@@ -4973,12 +4990,10 @@ impl Workbench {
                 via: if subscription.is_some() {
                     Via::Subscription
                 } else {
-                    s.via
+                    payer.via
                 },
                 provider: None,
-                account: subscription
-                    .as_ref()
-                    .map_or_else(|| s.account.clone(), |plan| plan.account.clone()),
+                account: subscription.as_ref().map_or(payer.account, |plan| plan.account.clone()),
                 status: ThreadStatus::Idle,
                 cost_usd: 0.0,
                 nexus_sessions: vec![],
@@ -5736,6 +5751,7 @@ impl Workbench {
             self.send_step(thread_id, send_step::Step::Starting);
         }
         let _sending = Sending::hold(self, thread_id, creating).await;
+        plan_then_key::back_on_plan(self, thread_id, self.live(thread_id).as_deref())?;
         // A new account or launch settings take effect between turns. The message resumes the conversation.
         if let Some(live) = self.live(thread_id) {
             let summary = self.record(thread_id)?.summary;
@@ -5743,7 +5759,8 @@ impl Workbench {
                 self.send_step(thread_id, send_step::Step::PlanUsage);
             }
             self.check_before_move(&summary).await;
-            if self.must_move(&summary, &live)
+            if (Self::between_turns(&live) && plan_then_key::other_payer(&summary, &live))
+                || self.must_move(&summary, &live)
                 || self.antigravity_args_changed(&summary, &live)
                 || self.opencode_rules_changed(&live)
             {
@@ -6803,6 +6820,7 @@ impl Workbench {
             timers: Mutex::default(),
             identity: self.inner.host.session_choice_identity(),
             agent,
+            via: record.summary.via,
             saved_provider: record.summary.provider.is_some(),
             context_from_usage_update: protocol.context_from_usage_update(),
             takes_a_steer: session_commands::takes_a_steer(agent, protocol.as_ref()),
@@ -7001,6 +7019,7 @@ impl Workbench {
                     detail: Option<launch_failure::Detail>|
          -> Result<bool> {
             drop(steps);
+            let said = text.clone();
             let (opener, kept, changes, stopped) = {
                 let _turn_order = live.turn_order();
                 let mut state = live.state();
@@ -7053,6 +7072,10 @@ impl Workbench {
                 this.mark_mode(&thread_id, mode_was, &summary)?;
                 Ok(())
             })();
+            let written = written.and_then(|()| match stopped {
+                true => Ok(()),
+                false => plan_then_key::key_ended(this, &thread_id, &said, false),
+            });
             // Nothing could be saved (a full disk): the screen still learns the session failed.
             if written.is_err()
                 && let Ok(mut record) = this.record(&thread_id)
@@ -8618,6 +8641,9 @@ impl Workbench {
                         }
                     }
                 };
+                let ended_in = error
+                    .clone()
+                    .filter(|_| !interrupted && busy_retry.is_none() && next.is_none());
                 // The message whose turn this was: a result message's turn that ended complete confirms it.
                 let row = turn.seq;
                 // Recorded apart from the send below: a failed log write must not leave the next message at the front
@@ -8705,6 +8731,7 @@ impl Workbench {
                 })();
                 drop(turn_order);
                 let moves = recorded.as_ref().is_ok_and(|(_, moves)| *moves);
+                let waits = recorded.as_ref().is_ok_and(|(limited, _)| limited.is_some());
                 let recorded = recorded.and_then(|(limited, _)| {
                     let _status = live.status_lock();
                     let status = live_status(&live.state());
@@ -8730,6 +8757,14 @@ impl Workbench {
                 if recorded.is_ok() {
                     if moves {
                         self.continue_elsewhere(thread_id);
+                    }
+                    let paid = match (&ended_in, live.via) {
+                        _ if waits => plan_then_key::key_was_picked(self, thread_id),
+                        (Some(said), Via::Nexus) => plan_then_key::key_ended(self, thread_id, said, true),
+                        _ => Ok(()),
+                    };
+                    if let Err(error) = paid {
+                        eprintln!("nexus-workbench: {thread_id}: {error}");
                     }
                     self.turn_ended(thread_id, live, row, status);
                     self.forward_due_name(thread_id, live);

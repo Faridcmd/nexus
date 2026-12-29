@@ -1156,10 +1156,11 @@ impl Workbench {
         if let Some(refusal) = self.start_refusal(&p.id)? {
             return refuse(OrchCode::Halted, refusal);
         }
-        let via = child_via(child.agent, p.via);
+        let payer = crate::plan_then_key::helpers_payer(self, p, child.agent);
+        let via = child_via(child.agent, payer.via);
         let (account, account_lock) = match admission.account() {
             Some(selector) => self.reserve_start_account(child.agent, via, selector)?,
-            None if child.agent == p.agent => (p.account.clone(), None),
+            None if child.agent == p.agent => (payer.account, None),
             None => (self.active_account_of(child.agent), None),
         };
         let now = now_ms();
@@ -1238,6 +1239,8 @@ impl Workbench {
             worktree.branch = Some(crate::branch_for(&config.branch_prefix, prompt, &record.summary.id));
         }
         if matches!(admission, ChildAdmission::Start { .. }) {
+            let model = record.summary.model.as_deref();
+            crate::plan_then_key::keep_way_back(self, &record.summary.id, model, payer.back)?;
             self.store()
                 .insert_thread_with_account_pin(&record, admission.account().is_some())?;
             if let Some(live) = self.live(&parent.summary.id)
