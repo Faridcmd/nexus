@@ -9,7 +9,7 @@ import { useFoundAt } from '../find'
 import { setFold, useOpened } from '../foldState'
 import { splitSent } from '../sent'
 import { SentFiles, StartFiles } from './SentFiles'
-import { discardMessage, readBack, retryMessage, type Row, sendMessage, takeBack } from '@/models/sessions'
+import { discardMessage, readBack, retryMessage, type Row, sendMessage, takeBack, useLive } from '@/models/sessions'
 import { navigate } from '@/models/navigation'
 import { openTool } from '@/models/pane'
 import { failureOf } from '../failure'
@@ -45,6 +45,14 @@ const StartedRow = part<{ row: ToolRow; session: string }>(() => import('./Subse
 const EditMessage = part(() => import('./EditMessage').then((m) => m.EditMessage))
 const TrustNote = part<{ session: string; text: string }>(() => import('./TrustNote').then((m) => m.TrustNote))
 
+const AfterResult = part(() => import('./Work').then((m) => m.AfterResult))
+
+/** Under the last turn of a session in which Nexus offered work. */
+function Offered({ session }: { session: string }) {
+  const offered = useLive(session, ({ settled }) => settled.some((row) => row.kind === 'nexus' && row.card.type === 'offers'))
+  return offered ? <Suspense><AfterResult session={session} /></Suspense> : null
+}
+
 /** One row of the transcript. A row that did not change is the same object, so it does not draw again. */
 export const RowView = memo(function RowView({ row, session, latest }: { row: Row; session: string; latest?: boolean }) {
   switch (row.kind) {
@@ -77,7 +85,12 @@ export const RowView = memo(function RowView({ row, session, latest }: { row: Ro
     case 'inbox':
       return <Inbox row={row} />
     case 'end':
-      return <TurnEnd row={row} session={session} latest={latest ?? false} />
+      return (
+        <>
+          <TurnEnd row={row} session={session} latest={latest ?? false} />
+          {latest && <Offered session={session} />}
+        </>
+      )
     case 'call':
       return (
         <Suspense fallback={<div className="h-32" />}>
