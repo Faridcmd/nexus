@@ -2,6 +2,7 @@ import type { Palette } from '@shared/rest/colours'
 import { check, type ThemeRulesAnswer } from '@shared/nexus-kit/theme-rules'
 import { BUILT_IN as NAMED } from '@shared/nexus-kit/theme-rules/account'
 import { builtinManifest } from '@shared/nexus-kit/theme-rules/builtin'
+import { colourPart } from './themeRules'
 import { fromVsCode, isVsCode, plainJson } from './vscode'
 
 /**
@@ -83,8 +84,8 @@ const hex = /^#[\da-f]{6}([\da-f]{2})?$/
 type Mode = Record<string, string>
 type Checked = { ok: true; light: Mode | null; dark: Mode | null; json: Palette }
 
-/** The theme as the rules answer for it: each mode in lower-case hex, or why it is refused. */
-const rules = (theme: unknown) => check('account_theme', theme) as (ThemeRulesAnswer & { ok: false }) | Checked
+/** The theme as the rules answer for it: each mode in lower-case hex, or why it is refused. Its background is read elsewhere. */
+const rules = (theme: unknown) => check('account_theme', colourPart(theme)) as (ThemeRulesAnswer & { ok: false }) | Checked
 
 const reasons: Record<string, string> = {
   low_contrast: 'Some text is too hard to read on its background.',
@@ -113,10 +114,18 @@ function words({ code, at }: { code: string; at: string }) {
  */
 export function readPalette(raw: string): Palette {
   const read: unknown = JSON.parse(plainJson(raw))
-  const answer = rules(isVsCode(read) ? fromVsCode(read) : read)
-  if (!answer.ok) throw new Error(`Couldn't import this theme. ${words(answer)}`)
+  return accountForm(isVsCode(read) ? fromVsCode(read) : read, "Couldn't import this theme.")
+}
+
+/** `theme` as the rules keep it on the account. Throws `failed` and why the rules refuse it. */
+export function accountForm(theme: unknown, failed: string): Palette {
+  const answer = rules(theme)
+  if (!answer.ok) throw new Error(`${failed} ${words(answer)}`)
   return answer.json
 }
+
+/** Each account token a published theme carries, by its catalog name: the way back from `manifest`. */
+export const catalogNames: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(catalog).map(([token, name]) => [name, token]))
 
 export function manifest(theme: Palette) {
   const answer = rules(theme)
