@@ -112,7 +112,7 @@ function Sections({ data }: { data: Summary }) {
       const url = r.url || (await call('billing.receipt', { id: r.id })).url
       if (!url) throw new Error("Couldn't open the receipt. Try again.")
       // An invoice can be paid on its page. A receipt changes nothing.
-      if (r.url) stripe(url)
+      if (r.url) stripe(url, { beside: true })
       else web.openUrl(url)
     })
 
@@ -244,7 +244,7 @@ function Sections({ data }: { data: Summary }) {
               tone="danger"
               action={
                 data.pastDue.invoiceUrl && (
-                  <Button size="sm" onClick={() => stripe(data.pastDue!.invoiceUrl)}>
+                  <Button size="sm" onClick={() => stripe(data.pastDue!.invoiceUrl, { beside: true })}>
                     Pay it
                   </Button>
                 )
