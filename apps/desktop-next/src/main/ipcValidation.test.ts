@@ -4,7 +4,10 @@ import { boundedIpcParams } from './ipcValidation'
 describe('renderer IPC parameter bounds', () => {
   it('accepts ordinary structured-clone values and supported binary payloads', () => {
     expect(boundedIpcParams({ path: '/session/th_1', count: 2, data: new Uint8Array(1024), draft: new ArrayBuffer(1024) })).toBe(true)
-    expect(boundedIpcParams(undefined)).toBe(true)
+    expect(boundedIpcParams({})).toBe(true)
+    expect(boundedIpcParams(undefined)).toBe(false)
+    expect(boundedIpcParams('not-an-object')).toBe(false)
+    expect(boundedIpcParams([])).toBe(false)
   })
 
   it('rejects oversized strings, arrays, objects and binary payloads', () => {
