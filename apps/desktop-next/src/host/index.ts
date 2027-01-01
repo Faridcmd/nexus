@@ -243,7 +243,9 @@ async function answer(method: HostMethod, params: unknown, { auth, ...rest }: Ho
   if (!call) throw new Error(`Unknown method ${method}.`)
   // Nothing of theirs goes to Gateway: no call leaves this computer but the one for notices of this build.
   if (!mayCallRestMethod(method, auth.account !== null, true)) throw Object.assign(new Error('This needs a signed-in Nexus account.'), { status: 401, code: 'no_account' })
-  return call(params, auth.gateway)
+  // Public build notices must not carry a stale or unresolved account token.
+  const gateway = auth.account ? auth.gateway : auth.gateway.withToken(null)
+  return call(params, gateway)
 }
 
 /** Also an error that nobody thought of carries no plan's token to a window. */
