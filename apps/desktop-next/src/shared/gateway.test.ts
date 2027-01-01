@@ -26,6 +26,13 @@ it('with nobody signed in, no call of the app leaves this computer but the notic
   expect(made).toEqual({ 'notices.list': ['/v1/client-notices'] })
 }, 60_000)
 
+it('removing an unresolved token leaves public notices without authorization', () => {
+  const gateway = new Gateway({ base: 'http://127.0.0.1:1', token: 'stale-token', client: 'test', nobody: () => true })
+  const publicGateway = gateway.withToken(null)
+  expect(publicGateway.headers('GET', '/v1/client-notices')).toEqual({ 'x-nexus-client': 'test' })
+  expect(publicGateway.token).toBeNull()
+})
+
 it('the gate says what is missing, lets a sign-in through, and is open to a token', async () => {
   const code = (run: Promise<unknown>) => run.then(() => 'ok', (error: { code?: string | null; status?: number }) => error.code ?? error.status)
   expect(await code(nobody().get('/v1/bots'))).toBe('no_account')
