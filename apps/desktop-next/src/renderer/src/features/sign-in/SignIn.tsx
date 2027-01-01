@@ -80,7 +80,7 @@ export function SignIn() {
   return (
     <Door
       key="start"
-      title={expired ? 'Your sign-in expired' : first ? 'Welcome to Nexus' : 'Sign in to Nexus'}
+      title={expired ? 'Your sign-in expired' : first ? 'Welcome to ALPHA' : 'Sign in to ALPHA'}
       error={error ?? (!online && "You're offline. Connect to the internet to sign in.")}
       next={asking ? { label: 'Opening your browser…', busy: true, run: () => {} } : { label: 'Continue with Google', mark: <GoogleMark />, run: () => void start('google') }}
       under={
@@ -131,7 +131,7 @@ function OnSite({ expired }: { expired: boolean }) {
       </Door>
     )
   return (
-    <Door key="site" title={expired ? 'Your sign-in expired' : 'Sign in to Nexus'} next={{ label: 'Sign in', run: () => void signIn() }}>
+    <Door key="site" title={expired ? 'Your sign-in expired' : 'Sign in to ALPHA'} next={{ label: 'Sign in', run: () => void signIn() }}>
       {expired && 'Sign in again to get back to where you were. What you wrote is kept.'}
     </Door>
   )
@@ -250,7 +250,7 @@ function Key({ back }: { back(): void }) {
         </FieldLabel>
       }
     >
-      Paste a personal API key, made on Nexus on the web under Settings › API keys. It&apos;s stored with this computer&apos;s other passwords.
+      Paste a personal API key created in your account's web settings. It&apos;s stored with this computer&apos;s other passwords.
     </Door>
   )
 }
