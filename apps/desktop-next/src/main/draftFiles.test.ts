@@ -41,3 +41,16 @@ it('sweeps only what is old and no draft names', async () => {
   await files.sweep('ana', ['named'])
   expect((await readdir(join(root, folder!))).sort()).toEqual(['named', 'new'])
 })
+
+it('bounds draft scope and sweep keep-list inputs', async () => {
+  const { root, files } = await fresh()
+  const tooLong = 'x'.repeat(2_049)
+  expect(await files.keep(tooLong, 'a', bytes('x'))).toBe(false)
+  expect(await files.read(tooLong, 'a')).toBeNull()
+  await files.keep('ana', 'old', bytes('old'))
+  const [folder] = await readdir(root)
+  const then = new Date(Date.now() - 2 * 60 * 60 * 1000)
+  await utimes(join(root, folder!, 'old'), then, then)
+  await files.sweep('ana', Array.from({ length: 10_001 }, () => 'old'))
+  expect(await readdir(join(root, folder!))).toEqual(['old'])
+})
