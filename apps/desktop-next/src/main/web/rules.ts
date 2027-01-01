@@ -103,8 +103,14 @@ export function wordOf(args: unknown): Word | null {
   const word = (args as Record<string, unknown> | null)?.[GATE_FIELD] as Partial<Word> | undefined
   if (!word || typeof word !== 'object' || typeof word.all !== 'boolean' || !Array.isArray(word.hosts)) return null
   const { purchase = null } = word
-  const known = purchase === null || purchase === 'unsaid' || purchase === 'no' || purchase === 'check' || (typeof purchase === 'object' && typeof purchase.confirmed === 'string')
-  return known ? { all: word.all, hosts: word.hosts.filter((host): host is string => typeof host === 'string'), purchase } : null
+  if (word.hosts.length > 256 || word.hosts.some((host) => typeof host !== 'string' || host.length === 0 || host.length > 300)) return null
+  const known =
+    purchase === null ||
+    purchase === 'unsaid' ||
+    purchase === 'no' ||
+    purchase === 'check' ||
+    (typeof purchase === 'object' && purchase !== null && !Array.isArray(purchase) && typeof purchase.confirmed === 'string' && purchase.confirmed.length <= 20_000)
+  return known ? { all: word.all, hosts: word.hosts, purchase } : null
 }
 
 /** The host of a web address, with a port that is not the default one, as the engine compares it. Null: no website. */
