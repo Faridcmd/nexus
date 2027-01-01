@@ -24,11 +24,12 @@ const localMethods = [
 
 describe('host method authorization policy', () => {
   it('allows only build notices without a resolved account', () => {
-    expect(mayCallRestMethod('notices.list', false)).toBe(true)
+    expect(mayCallRestMethod('notices.list', false, true)).toBe(true)
     for (const method of ['notices.dismiss', 'notices.crash', 'billing.plans', 'orgs.list', 'team.presence', 'secrets.list', 'unknown.method']) {
-      expect(mayCallRestMethod(method, false), method).toBe(false)
-      expect(mayCallRestMethod(method, true), method).toBe(true)
+      expect(mayCallRestMethod(method, false, true), method).toBe(false)
+      expect(mayCallRestMethod(method, true, true), method).toBe(true)
     }
+    expect(mayCallRestMethod('unknown.method', true, false)).toBe(false)
   })
 
   it('classifies every currently declared host-owned method', () => {
