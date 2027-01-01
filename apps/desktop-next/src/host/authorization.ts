@@ -102,15 +102,33 @@ export function hostMethodAccess(method: string): Access | 'deny' {
   return Object.hasOwn(methodAccess, method) ? methodAccess[method as OwnMethod] : 'deny'
 }
 
+function secretSessionParams(method: string, params: unknown, signedIn: boolean): boolean {
+  if (typeof params !== 'object' || params === null) return false
+  const value = params as { session?: unknown; cloud?: unknown; seen?: unknown; secrets?: unknown }
+  if (typeof value.session !== 'string' || value.session.length === 0 || value.session.length > 256) return false
+  if (typeof value.cloud !== 'boolean') return false
+  if (value.cloud && !signedIn) return false
+
+  if (method === 'secrets.active') {
+    return value.seen === undefined || (typeof value.seen === 'string' && value.seen.length <= 1_000_000)
+  }
+
+  if (!Array.isArray(value.secrets) || value.secrets.length > 1_000) return false
+  return value.secrets.every((secret) => {
+    if (typeof secret !== 'object' || secret === null) return false
+    const item = secret as { id?: unknown; thread?: unknown }
+    if (typeof item.id !== 'string' || item.id.length === 0 || item.id.length > 256) return false
+    if (typeof item.thread !== 'string' || item.thread.length === 0 || item.thread.length > 256) return false
+    // A local engine request may revoke only entries belonging to the exact session
+    // requested by the caller. Cloud machines are already resolved through this account.
+    return value.cloud || item.thread === value.session
+  })
+}
+
 export function mayCallHostMethod(method: string, params: unknown, signedIn: boolean): boolean {
   const access = hostMethodAccess(method)
   if (access === 'deny') return false
   if (access === 'account') return signedIn
-  if (access === 'session') {
-    const cloud = typeof params === 'object' && params !== null && 'cloud' in params
-      ? (params as { cloud?: unknown }).cloud === true
-      : false
-    return !cloud || signedIn
-  }
+  if (access === 'session') return secretSessionParams(method, params, signedIn)
   return true
 }
