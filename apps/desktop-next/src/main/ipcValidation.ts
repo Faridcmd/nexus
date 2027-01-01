@@ -12,6 +12,7 @@ const MAX_TOTAL_BYTES = 160 * 1024 * 1024
 
 /** False for malformed or unreasonably large renderer-controlled IPC values. */
 export function boundedIpcParams(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value) || ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return false
   const active = new WeakSet<object>()
   let nodes = 0
   let strings = 0
