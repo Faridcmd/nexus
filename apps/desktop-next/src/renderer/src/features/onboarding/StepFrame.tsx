@@ -8,7 +8,7 @@ import { nexusCanFind } from './finds'
 import { goTo, stepsNow } from './state'
 import { after, before, NAMES, type Step, STEPS } from './steps'
 
-/** Somebody new lands in a session with Nexus, which looks for work in what they connected. Else New session is there. */
+/** Somebody new lands in an ALPHA session, which looks for work in what they connected. Else New session is there. */
 export function finish() {
   const opens = () => goTo('done')
   if (!nexusCanFind() || useLists.getState().sessions.size) return (opens(), navigate('home', {}))
