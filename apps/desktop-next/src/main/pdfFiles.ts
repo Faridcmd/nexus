@@ -93,7 +93,14 @@ export function pdfFiles(own: string, todays: string, saving: boolean) {
       return one?.reading ?? null
     },
     async keepReading(file: unknown, reading: unknown): Promise<void> {
-      if (!isPath(file) || !reading || typeof reading !== 'object' || JSON.stringify(reading).length > 2_000) return
+      if (!isPath(file) || !reading || typeof reading !== 'object') return
+      let serialized: string
+      try {
+        serialized = JSON.stringify(reading)
+        if (Buffer.byteLength(serialized) > 2_000) return
+      } catch {
+        return
+      }
       const known = await (mine ??= readings(own))
       const all: Kept = Object.fromEntries(
         [...Object.entries(known).filter(([path]) => path !== file), [file, { reading, at: Date.now() }] as const].sort(([, a], [, b]) => (a?.at ?? 0) - (b?.at ?? 0)).slice(-FILES),
