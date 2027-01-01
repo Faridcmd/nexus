@@ -70,6 +70,14 @@ describe('notifications', () => {
     expect([made.length, front.length]).toEqual([1, 0])
   })
 
+  it('rejects oversized notification fields and pull-request paths for another session', () => {
+    tellPull({ session: 's2', title: 'A', body: 'B', path: '/session/s3/pull/1' })
+    tellPull({ session: 's2', title: 'x'.repeat(4_001), body: 'B', path: '/session/s2/pull/1' })
+    tellMessage({ id: 'm4', channel: 'general', title: 'A', body: 'x'.repeat(4_001) })
+    tellMessage({ id: 'm5', channel: 'x'.repeat(257), title: 'A', body: 'B' })
+    expect([made.length, front.length]).toEqual([0, 0])
+  })
+
   it('takes away what it told the person before, and tells nothing of theirs a moment later', () => {
     vi.useFakeTimers()
     const news = (busy: boolean) => hear({ loaded: { local: true, cloud: true, nexus: true }, sessions: [{ ...ended, busy }] })
