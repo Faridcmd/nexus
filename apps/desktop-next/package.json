@@ -1,10 +1,10 @@
 {
   "name": "nexus-desktop-electron",
-  "productName": "Nexus",
+  "productName": "ALPHA INTELLIGENCE ∞",
   "version": "0.1.0",
   "versionInstalled": "0.16.4",
   "private": true,
-  "description": "The Nexus app for Mac, Windows and Linux, built with Electron. Its page also runs in a browser.",
+  "description": "ALPHA INTELLIGENCE ∞ desktop workbench for Mac, Windows and Linux.",
   "homepage": "https://nexus.inc/",
   "license": "MIT",
   "type": "module",
