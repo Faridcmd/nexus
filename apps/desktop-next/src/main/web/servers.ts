@@ -7,7 +7,8 @@ import { loopback } from './rules'
 const MOST = 8
 export async function servers(urls: unknown): Promise<WebServer[]> {
   if (!Array.isArray(urls)) return []
-  const hrefs = [...new Set(urls.map((url) => loopback(url)?.href).filter((href) => href !== undefined))].slice(0, MOST)
+  // Bound work before mapping/deduplicating untrusted IPC input.
+  const hrefs = [...new Set(urls.slice(0, 64).map((url) => loopback(url)?.href).filter((href) => href !== undefined))].slice(0, MOST)
   return (await Promise.all(hrefs.map(probe))).filter((server) => server !== null)
 }
 
