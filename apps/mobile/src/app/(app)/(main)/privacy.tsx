@@ -49,20 +49,20 @@ export default function Privacy() {
   useFocusEffect(reload);
   const withdrawAi = withdrawing(
     keptConsent,
-    "Nexus sends nothing to an AI provider until you allow it again. It asks before your next message.",
-    "Nexus asks before your next message. If you restart the app, withdraw again here.",
+    "ALPHA sends nothing to an AI provider until you allow it again. It asks before your next message.",
+    "ALPHA asks before your next message. If you restart the app, withdraw again here.",
     reload,
   );
   const withdrawDictation = withdrawing(
     keptDictationConsent,
-    "Nexus sends no voice to AssemblyAI until you allow it again. It asks the next time you dictate.",
-    "Nexus asks the next time you dictate. If you restart the app, withdraw again here.",
+    "ALPHA sends no voice to AssemblyAI until you allow it again. It asks the next time you dictate.",
+    "ALPHA asks the next time you dictate. If you restart the app, withdraw again here.",
     reload,
   );
   const withdrawVoice = withdrawing(
     keptVoiceConsent,
     "Voice mode doesn't listen until you allow it again. It asks the next time you start it.",
-    "Nexus asks the next time you start voice mode. If you restart the app, withdraw again here.",
+    "ALPHA asks the next time you start voice mode. If you restart the app, withdraw again here.",
     reload,
   );
 
@@ -74,14 +74,14 @@ export default function Privacy() {
     if (!saved)
       Alert.alert(
         "Couldn't save the change",
-        on ? "Reports stay off. Try again." : "Nexus sends no reports until the app restarts. After a restart, turn reports off again here.",
+        on ? "Reports stay off. Try again." : "ALPHA sends no reports until the app restarts. After a restart, turn reports off again here.",
       );
   };
 
   return (
     <Page>
       <Section
-        footer={aiAllowed ? "Tap to withdraw. Nexus then asks before your next message." : "Nexus asks before it sends a chat to an AI provider."}
+        footer={aiAllowed ? "Tap to withdraw. Nexus then asks before your next message." : "ALPHA asks before it sends a chat to an AI provider."}
       >
         <Row
           icon="brain"
@@ -92,7 +92,7 @@ export default function Privacy() {
           accessibilityHint={aiAllowed ? "Withdraws your permission to send chats to AI providers" : undefined}
         />
       </Section>
-      <Section footer="Nexus asks before your voice goes to a speech provider. Tap an allowed one to withdraw it.">
+      <Section footer="ALPHA asks before your voice goes to a speech provider. Tap an allowed one to withdraw it.">
         <Row
           icon="mic"
           bareIcon
