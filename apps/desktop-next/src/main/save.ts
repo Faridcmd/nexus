@@ -5,6 +5,14 @@ import { basename, join } from 'node:path'
 // (security.ts), so text goes through here: the person picks the place in a save dialog, and only text is written.
 
 const MOST = 20 * 1024 * 1024
+const MAX_BASE64 = Math.ceil(MOST / 3) * 4
+
+/** Decode canonical base64 without allowing its decoded payload to exceed the file limit. */
+function base64(data: unknown): Buffer | undefined {
+  if (typeof data !== 'string' || data.length > MAX_BASE64 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(data)) return
+  const bytes = Buffer.from(data, 'base64')
+  return bytes.length <= MOST ? bytes : undefined
+}
 const KINDS: Record<string, string> = { md: 'Markdown', txt: 'Text' }
 
 // No folders, no hidden name, and nothing a file system or a right-to-left trick could turn into another name.
@@ -28,25 +36,25 @@ const PICTURES: Record<string, string> = { png: 'PNG image', jpg: 'JPEG image', 
 
 /** A file someone posted in a channel, under its own name, only where the person says. It is never opened here. */
 export async function saveFile(params: { name?: unknown; data?: unknown }, folder: string, ask: AskWhere): Promise<boolean> {
-  const { data } = params
-  if (typeof data !== 'string' || data.length > MOST * 2 || !/^[A-Za-z0-9+/]*=*$/.test(data)) throw new Error("This file can't be saved.")
+  const bytes = base64(params.data)
+  if (!bytes) throw new Error("This file can't be saved.")
   const { canceled, filePath } = await ask({ defaultPath: join(folder, plainName(params.name) || 'file'), filters: [] })
   if (canceled || !filePath) return false
-  await writeFile(filePath, Buffer.from(data, 'base64'))
+  await writeFile(filePath, bytes)
   return true
 }
 
 /** A picture of a message, as `saveText`: only picture names, only where the person says. */
 export async function saveImage(params: { name?: unknown; data?: unknown }, folder: string, ask: AskWhere): Promise<boolean> {
-  const { data } = params
-  if (typeof data !== 'string' || data.length > MOST * 2 || !/^[A-Za-z0-9+/]+=*$/.test(data)) throw new Error("This image can't be saved.")
+  const bytes = base64(params.data)
+  if (!bytes) throw new Error("This image can't be saved.")
   const asked = saveName(params.name).replace(/\.txt$/, '')
   const has = asked.slice(asked.lastIndexOf('.') + 1).toLowerCase()
   const name = Object.hasOwn(PICTURES, has) ? asked : `${asked}.png`
   const kind = name.slice(name.lastIndexOf('.') + 1).toLowerCase()
   const { canceled, filePath } = await ask({ defaultPath: join(folder, name), filters: [{ name: PICTURES[kind]!, extensions: [kind] }] })
   if (canceled || !filePath) return false
-  await writeFile(filePath, Buffer.from(data, 'base64'))
+  await writeFile(filePath, bytes)
   return true
 }
 
