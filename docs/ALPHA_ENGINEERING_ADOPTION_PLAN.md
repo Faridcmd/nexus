@@ -88,3 +88,7 @@ A source-backed review of the Electron utility host, RPC dispatch, folder trust,
 - `docs/ALPHA_DESKTOP_HOST_SECURITY_REVIEW.md`
 
 The review identifies authorization-boundary gaps and Gateway dependencies that must be addressed before ALPHA QUEEN governance or independent runtime claims. It is a static review only; runtime tests, builds and security scans remain NOT TESTED. The next implementation slice is a complete privileged-operation inventory and a fail-closed policy boundary, not a cosmetic endpoint rename.
+
+## Desktop host operation boundary matrix
+
+The source-derived method-by-method authorization, project scope, logout/revocation requirements, and implementation sequence are tracked in [ALPHA Desktop Host Operation Boundary Matrix](./ALPHA_DESKTOP_HOST_OPERATION_BOUNDARY_MATRIX.md). This is an audit/design artifact only; runtime authorization is not yet implemented or tested.
