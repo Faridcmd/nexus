@@ -19,7 +19,7 @@ import { codeOf } from './rpc/code'
 import type { HostContext } from './context'
 import { parseToHostMessage } from './parseMessage'
 import { parseMainToHost } from './parseMainMessage'
-import { mayCallHostMethod } from './authorization'
+import { mayCallHostMethod, mayCallRestMethod } from './authorization'
 import { bridge, cutsWindows, TOKEN_EXPIRED } from './core'
 import { installedLatex } from './latex/installed'
 import { LocalService, wsTransport } from './local'
@@ -242,7 +242,7 @@ async function answer(method: HostMethod, params: unknown, { auth, ...rest }: Ho
   const call = Object.hasOwn(restHandlers, method) ? restHandlers[method] : undefined
   if (!call) throw new Error(`Unknown method ${method}.`)
   // Nothing of theirs goes to Gateway: no call leaves this computer but the one for notices of this build.
-  if (auth.goesWithout && method !== 'notices.list') throw Object.assign(new Error('This needs a Nexus account.'), { status: 401, code: 'no_account' })
+  if (!mayCallRestMethod(method, auth.account !== null)) throw Object.assign(new Error('This needs a signed-in Nexus account.'), { status: 401, code: 'no_account' })
   return call(params, auth.gateway)
 }
 
