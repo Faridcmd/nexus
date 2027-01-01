@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { pickSave, saveFile, saveName, saveText } from './save'
+import { pickSave, saveFile, saveImage, saveName, saveText } from './save'
 
 describe('saving a file', () => {
   it('writes the text where the person says, and nothing when they close the dialog', async () => {
@@ -35,6 +35,22 @@ describe('saving a file', () => {
     expect([...(await readFile(join(folder, 'tracegz.log')))]).toEqual([0, 1, 2])
   })
 
+  it('rejects malformed or oversized base64 before opening a save dialog', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'nexus-save-'))
+    const ask = async () => ({ canceled: false, filePath: join(folder, 'unexpected.bin') })
+    for (const data of ['A', 'abc', 'AAAA=', '!!!!', 'A'.repeat(Math.ceil((20 * 1024 * 1024) / 3) * 4 + 4)]) {
+      await expect(saveFile({ name: 'bad.bin', data }, folder, ask)).rejects.toThrow("This file can't be saved.")
+      await expect(saveImage({ name: 'bad.png', data }, folder, ask)).rejects.toThrow("This image can't be saved.")
+    }
+    expect(await readdir(folder)).toEqual([])
+  })
+
+  it('saves a valid image payload within the decoded byte limit', async () => {
+    const folder = await mkdtemp(join(tmpdir(), 'nexus-save-'))
+    const data = Buffer.from([137, 80, 78, 71]).toString('base64')
+    expect(await saveImage({ name: 'picture.png', data }, folder, async ({ defaultPath }) => ({ canceled: false, filePath: defaultPath }))).toBe(true)
+    expect([...(await readFile(join(folder, 'picture.png')))]).toEqual([137, 80, 78, 71])
+  })
   // The desktop app cancels every download of its own pages, so a link with `download` does nothing there.
   it('is the only way the page saves a file', () => {
     const root = join(__dirname, '../renderer/src')
