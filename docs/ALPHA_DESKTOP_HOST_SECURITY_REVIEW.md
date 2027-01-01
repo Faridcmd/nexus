@@ -104,3 +104,36 @@ Changing a URL alone would not create an ALPHA-owned identity, auth protocol, en
 ## Current conclusion
 
 The inspected host is a substantial local desktop client, but it is **not yet an ALPHA-governed independent runtime**. The findings above are implementation blockers for that goal. No source behavior was changed as part of this review; this commit adds the evidence-backed review and remediation criteria only.
+
+
+### H-06 — Main-process IPC uses a coarse surface check, not per-capability authorization
+**Evidence**
+- `apps/desktop-next/src/main/security.ts`: `surfaceOf()` requires a trusted WebContents ID, a live main frame, and the app's own origin.
+- `apps/desktop-next/src/main/ipc.ts`: every `app.*` handler passes through `surfaceOf()`, but the additional `allowed()` rule only blocks `app.web.*` from the `panel` surface. The rest of the handlers share the same coarse surface admission rule.
+
+**Why it matters for ALPHA**  
+The origin/trusted-window check is a useful IPC boundary, but it does not itself express ALPHA roles, project scope, user consent, or risk tiers. Sensitive file, workspace, browser, update, and settings operations need explicit capability rules appropriate to their operation and calling surface.
+
+**Required remediation**
+1. Preserve the trusted-WebContents and main-frame-origin checks.
+2. Create a per-method capability map for `app.*` IPC, including allowed surfaces and required approvals.
+3. Validate path, project, and resource ownership at the privileged operation, not only in renderer UI.
+4. Add tests for untrusted contents, subframes, stale windows, panel/browser surfaces, and unauthorized methods.
+
+### H-07 — Parent-process messages form a second privileged control plane
+**Evidence**
+- `apps/desktop-next/src/shared/ipc.ts`: `MainToHost` includes policy, stop-agents, film-place, tool-answer, stop-session, allow, copied-token, sealed, and old-secret messages in addition to window attach/detach.
+- `apps/desktop-next/src/host/index.ts`: the utility process handles these message kinds separately from renderer RPC dispatch.
+
+**Why it matters for ALPHA**  
+A policy layer added only to `answer()` would not govern privileged actions initiated through the main-to-host channel. Some messages are expected internal control traffic, but they still need a documented trust boundary and lifecycle rules.
+
+**Required remediation**
+1. Document which main-process component may emit each message kind and under what user/system event.
+2. Validate message shape, lifecycle state, and associated session/window/account before acting.
+3. Revoke pending approvals, seals, and session-control messages on account changes and host restart.
+4. Add negative tests for stale IDs, wrong-account sessions, duplicate answers, and invalid state transitions.
+
+## Additional reviewed boundaries
+
+The main-process IPC path does perform a trusted-WebContents/main-frame/origin check before dispatch. This is a meaningful existing safeguard and should be retained. The concern is not that every page can call main; it is that the current gate is a broad surface/origin admission check rather than a complete ALPHA capability and approval model.
