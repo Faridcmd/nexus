@@ -51,6 +51,9 @@ describe("the gate's word", () => {
     expect(wordOf({ _nexus: { all: false, hosts: ['a.example', 3], purchase: 'check' } })).toEqual({ all: false, hosts: ['a.example'], purchase: 'check' })
     expect(wordOf({ _nexus: { all: true, hosts: [], purchase: { confirmed: 'x' } } })?.purchase).toEqual({ confirmed: 'x' })
     for (const none of [{}, null, { _nexus: 'all' }, { _nexus: { all: 'yes', hosts: [] } }, { _nexus: { all: false, hosts: [], purchase: 'maybe' } }]) expect(wordOf(none), JSON.stringify(none)).toBeNull()
+    expect(wordOf({ _nexus: { all: false, hosts: Array(257).fill('a.example') } })).toBeNull()
+    expect(wordOf({ _nexus: { all: false, hosts: ['x'.repeat(301)] } })).toBeNull()
+    expect(wordOf({ _nexus: { all: false, hosts: [], purchase: { confirmed: 'x'.repeat(20_001) } } })).toBeNull()
   })
   it('allows the exact host with its port, and a page that is no website', () => {
     const word = { all: false, hosts: ['shop.example', 'localhost:3000'], purchase: null }
