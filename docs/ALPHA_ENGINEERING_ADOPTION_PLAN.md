@@ -79,3 +79,12 @@ A dedicated target contract now records the required ALPHA runtime profiles, ser
 
 This is a specification only. It does not create an ALPHA Gateway or claim that identity, OMNIA, QUEEN enforcement, relay, release infrastructure or network isolation has been implemented. The current source still contains upstream Nexus defaults. Do not enable connected mode until ALPHA-owned endpoints and server-side authorization exist; do not remove upstream compatibility identifiers without migration tests.
 
+
+
+## Desktop host security review
+
+A source-backed review of the Electron utility host, RPC dispatch, folder trust, remote control and speech path is recorded in:
+
+- `docs/ALPHA_DESKTOP_HOST_SECURITY_REVIEW.md`
+
+The review identifies authorization-boundary gaps and Gateway dependencies that must be addressed before ALPHA QUEEN governance or independent runtime claims. It is a static review only; runtime tests, builds and security scans remain NOT TESTED. The next implementation slice is a complete privileged-operation inventory and a fail-closed policy boundary, not a cosmetic endpoint rename.
