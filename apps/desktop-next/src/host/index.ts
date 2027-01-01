@@ -19,6 +19,7 @@ import { codeOf } from './rpc/code'
 import type { HostContext } from './context'
 import { parseToHostMessage } from './parseMessage'
 import { parseMainToHost } from './parseMainMessage'
+import { mayCallHostMethod } from './authorization'
 import { bridge, cutsWindows, TOKEN_EXPIRED } from './core'
 import { installedLatex } from './latex/installed'
 import { LocalService, wsTransport } from './local'
@@ -232,7 +233,12 @@ async function takePlace() {
 
 async function answer(method: HostMethod, params: unknown, { auth, ...rest }: HostContext): Promise<unknown> {
   const own = (ownHandlers as Record<string, (params: unknown, context: HostContext) => unknown>)[method]
-  if (own) return own(params, { auth, ...rest })
+  if (own) {
+    if (!mayCallHostMethod(method, params, auth.account !== null)) {
+      throw Object.assign(new Error('This operation needs a signed-in Nexus account.'), { status: 401, code: 'no_account' })
+    }
+    return own(params, { auth, ...rest })
+  }
   const call = Object.hasOwn(restHandlers, method) ? restHandlers[method] : undefined
   if (!call) throw new Error(`Unknown method ${method}.`)
   // Nothing of theirs goes to Gateway: no call leaves this computer but the one for notices of this build.
