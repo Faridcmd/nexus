@@ -27,10 +27,18 @@ describe("the build's hosts", () => {
       ...before.ios,
       associatedDomains: ["webcredentials:nexus.inc", "applinks:nexus.inc", "applinks:ui.legacy.example.test", "webcredentials:ui.legacy.example.test"],
     };
-    before.android!.intentFilters![0]!.data = [
-      { scheme: "https", host: "nexus.inc", pathPrefix: "/a/" },
-      { scheme: "https", host: "ui.legacy.example.test", pathPrefix: "/a/" },
-    ];
+    before.android = {
+      ...before.android,
+      intentFilters: [{
+        action: "VIEW",
+        autoVerify: true,
+        data: [
+          { scheme: "https", host: "nexus.inc", pathPrefix: "/a/" },
+          { scheme: "https", host: "ui.legacy.example.test", pathPrefix: "/a/" },
+        ],
+        category: ["BROWSABLE", "DEFAULT"],
+      }],
+    };
     // The one addition: the hosts src/links.ts named before, which it now reads from the build.
     before.extra = {
       ...before.extra,
