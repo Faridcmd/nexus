@@ -1,6 +1,6 @@
 import AppIntents
 
-/// The phrases that run Nexus's actions from Siri, and the actions Spotlight and the Shortcuts app show. The app has
+/// The phrases that run ALPHA's actions from Siri, and the actions Spotlight and the Shortcuts app show. The app has
 /// one provider, in the app only: `plugins/with-app-shortcuts.js` adds this file to the app's target at prebuild. The
 /// actions are in `targets/controls/_shared/NexusIntents.swift`.
 struct NexusAppShortcuts: AppShortcutsProvider {
@@ -8,7 +8,7 @@ struct NexusAppShortcuts: AppShortcutsProvider {
     AppShortcut(
       intent: AskNexusIntent(),
       phrases: ["Ask \(.applicationName)", "Start a question in \(.applicationName)"],
-      shortTitle: "Ask Nexus",
+      shortTitle: "Ask ALPHA",
       systemImageName: "text.bubble"
     )
     AppShortcut(
@@ -20,7 +20,7 @@ struct NexusAppShortcuts: AppShortcutsProvider {
     AppShortcut(
       intent: OpenNexusIntent(),
       phrases: ["Go to \(.applicationName)"],
-      shortTitle: "Open Nexus",
+      shortTitle: "Open ALPHA",
       systemImageName: "arrow.up.forward.app"
     )
   }
