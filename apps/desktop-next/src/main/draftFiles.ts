@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { chmod, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, open, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 // The files of messages that are not sent yet: one folder for each person and organization, one file each, which only
@@ -38,8 +38,19 @@ export function draftFiles(root: string) {
     async read(scope: unknown, id: unknown): Promise<ArrayBuffer | null> {
       const path = file(scope, id)
       if (!path) return null
-      const bytes = await readFile(path).catch(() => null)
-      return bytes && (bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)
+      // Check the opened file itself before allocating its contents; a prior stat(path) would leave a
+      // replacement race between the size check and the read.
+      const handle = await open(path, 'r').catch(() => null)
+      if (!handle) return null
+      try {
+        const { size } = await handle.stat()
+        if (!Number.isSafeInteger(size) || size < 0 || size > MAX) return null
+        const bytes = await handle.readFile()
+        if (bytes.byteLength > MAX) return null
+        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+      } finally {
+        await handle.close()
+      }
     },
     async drop(scope: unknown, id: unknown): Promise<void> {
       const path = file(scope, id)
