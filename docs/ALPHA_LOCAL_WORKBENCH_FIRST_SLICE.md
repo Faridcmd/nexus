@@ -75,8 +75,22 @@ Exclude:
 - Desktop typecheck, lint, unit tests and relevant Rust tests pass.
 - A network test confirms no request to `api.nexus.inc` or `nexus.inc` during the local-only test.
 
+## Important finding: no-account is not yet proven Gateway-free
+
+The existing no-account path is not the same as a verified ALPHA offline mode.
+- `apps/desktop-next/src/host/auth.ts` labels `NEXUS_ELECTRON_LOCAL_ONLY` as development-only.
+- `apps/desktop-next/src/host/index.ts` permits `notices.list` while the person goes without an account.
+- `apps/desktop-next/src/host/settings.ts` still defaults the Gateway URL to `https://api.nexus.inc`.
+- `apps/desktop-next/src/host/local.ts` passes the configured Gateway URL to the local engine even when no account token exists.
+
+These facts do not prove that the local session sends a network request.
+They do mean that ALPHA must trace every startup call and verify network behavior before reusing this mode.
+Do not simply enable the development flag in an ALPHA release build.
+
 ## Next implementation gate
 
-Before code changes, inspect the exact local-only path, RPC schemas, filesystem tools, command approval flow, process sandbox and session-store migration rules.
+Before code changes, trace startup calls and the exact local-only path.
+Inspect RPC schemas, filesystem tools, command approval, process sandbox and session-store migration rules.
+Add a deny-by-default ALPHA local-only policy that blocks all Gateway and cloud calls at the host boundary.
 Then implement the smallest tested local-only slice on `alpha-independent-redesign`.
 Do not alter `main`, the ALPHA Main Project, release credentials, update channels or production services.
