@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Nexus",
+    "name": "ALPHA INTELLIGENCE ∞",
     "slug": "nexus",
     "version": "0.1.6",
     "orientation": "portrait",
@@ -13,7 +13,7 @@
         "com.apple.security.application-groups": ["group.xyz.nexus.ios"]
       },
       "infoPlist": {
-        "NSLocalNetworkUsageDescription": "Nexus connects straight to your computer on the same network, so controlling your sessions is faster and stays between your devices.",
+        "NSLocalNetworkUsageDescription": "ALPHA connects straight to your computer on the same network, so controlling your sessions is faster and stays between your devices.",
         "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
       },
       "privacyManifests": {
@@ -138,20 +138,20 @@
       "expo-web-browser",
       "expo-font",
       "expo-sqlite",
-      ["expo-contacts", { "contactsPermission": "Nexus finds the people you ask it to text. Your contacts stay on this iPhone." }],
-      ["expo-camera", { "cameraPermission": "Nexus uses the camera to scan connection codes and take photos you choose to attach.", "recordAudioAndroid": false }],
+      ["expo-contacts", { "contactsPermission": "ALPHA finds the people you ask it to text. Your contacts stay on this iPhone." }],
+      ["expo-camera", { "cameraPermission": "ALPHA uses the camera to scan connection codes and take photos you choose to attach.", "recordAudioAndroid": false }],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Nexus attaches the photos you pick to your question.",
-          "cameraPermission": "Nexus uses the camera to scan connection codes and take photos you choose to attach.",
-          "microphonePermission": "Nexus hears you while you dictate a message or talk to Nexus."
+          "photosPermission": "ALPHA attaches the photos you pick to your question.",
+          "cameraPermission": "ALPHA uses the camera to scan connection codes and take photos you choose to attach.",
+          "microphonePermission": "ALPHA hears you while you dictate a message or talk to ALPHA."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Nexus hears you while you dictate a message or talk to Nexus.",
+          "microphonePermission": "ALPHA hears you while you dictate a message or talk to ALPHA.",
           "recordAudioAndroid": true,
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
@@ -160,8 +160,8 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Nexus hears you while you dictate a message or talk to Nexus.",
-          "speechRecognitionPermission": "Nexus turns what you say to Nexus into words, on this iPhone when it can."
+          "microphonePermission": "ALPHA hears you while you dictate a message or talk to ALPHA.",
+          "speechRecognitionPermission": "ALPHA turns what you say to ALPHA into words, on this iPhone when it can."
         }
       ],
       [
