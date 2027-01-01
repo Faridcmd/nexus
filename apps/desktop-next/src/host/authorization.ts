@@ -126,7 +126,8 @@ function secretSessionParams(method: string, params: unknown, signedIn: boolean)
 }
 
 /** Only build notices are intentionally available without a resolved account. */
-export function mayCallRestMethod(method: string, signedIn: boolean): boolean {
+export function mayCallRestMethod(method: string, signedIn: boolean, known: boolean): boolean {
+  if (!known) return false
   if (method === 'notices.list') return true
   return signedIn
 }
