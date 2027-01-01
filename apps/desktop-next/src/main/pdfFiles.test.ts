@@ -371,3 +371,18 @@ it("says nothing of the older app's damaged path list, on this launch or the nex
   for (let launch = 0; launch < 3; launch++) expect(await open().notes(book)).toEqual({ notes: [], carried: false })
   expect(await readFile(fileOf(todays, 'paths'), 'utf8')).toBe('{')
 })
+
+it('bounds PDF reading, note, path-list and import files before parsing', async () => {
+  const { own, open } = await start()
+  await mkdir(own, { recursive: true })
+  await writeFile(join(own, 'pdf-reading.json'), ' '.repeat(4 * 1024 * 1024 + 1))
+  expect(await open().reading('/b/book.pdf')).toBeNull()
+  await mkdir(join(own, 'pdf-notes'), { recursive: true })
+  await writeFile(join(own, 'pdf-notes', `${key}.json`), ' '.repeat(128 * 1024 * 1024 + 1))
+  await expect(open().notes(book)).rejects.toThrow('size limit')
+  await writeFile(join(own, 'pdf-notes', 'paths.json'), ' '.repeat(12 * 1024 * 1024 + 1))
+  await expect(open().notes({ ...book, key: other })).rejects.toThrow('size limit')
+  await mkdir(join(own, 'pdf-imports'), { recursive: true })
+  await writeFile(join(own, 'pdf-imports', `${key}.json`), ' '.repeat(12 * 1024 * 1024 + 1))
+  expect(await open().imports(key)).toEqual({ imported: [], notNow: false })
+})
