@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm, stat, utimes } from 'node:fs/promises'
+import { mkdtemp, open, readdir, rm, stat, utimes } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, expect, it } from 'vitest'
@@ -53,4 +53,16 @@ it('bounds draft scope and sweep keep-list inputs', async () => {
   await utimes(join(root, folder!, 'old'), then, then)
   await files.sweep('ana', Array.from({ length: 10_001 }, () => 'old'))
   expect(await readdir(join(root, folder!))).toEqual(['old'])
+})
+it('refuses to read a draft larger than the write limit', async () => {
+  const { root, files } = await fresh()
+  expect(await files.keep('ana', 'oversized', bytes('small'))).toBe(true)
+  const [folder] = await readdir(root)
+  const handle = await open(join(root, folder!, 'oversized'), 'r+')
+  try {
+    await handle.truncate(100 * 1024 * 1024 + 1)
+  } finally {
+    await handle.close()
+  }
+  expect(await files.read('ana', 'oversized')).toBeNull()
 })
