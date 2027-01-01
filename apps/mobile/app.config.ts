@@ -3,9 +3,8 @@ import { resolve } from "node:path";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 /**
- * The hosts a build names, read from the environment at build time (OS-8). `app.json` names only the
- * production domain; a build sets these to its own hosts. Unset or "" names none. Nexus's release workflow
- * (.github/workflows/mobile-release.yml) sets Nexus's own from repository variables.
+ * Optional hosts a build names from the environment at build time (OS-8). The ALPHA fork defaults name no
+ * upstream production or legacy host. A build may add its own UI/Gateway hosts after its endpoints are deployed.
  * - `NEXUS_MOBILE_LEGACY_UI_HOST`: the original Nexus UI host. Its `/a/<key>` share links open the app (iOS associated
  *   domains, Android's intent filter), and a sign-in saved on the legacy Gateway keeps it as its Nexus UI.
  * - `NEXUS_MOBILE_LEGACY_GATEWAY_HOST`: the retired Gateway host. A sign-in saved there moves to production's.
@@ -24,6 +23,7 @@ export function withHosts(config: ExpoConfig, env: Env = process.env): ExpoConfi
   const host = (name: keyof typeof HOST_DEFAULTS) => (env[name] ?? HOST_DEFAULTS[name]).trim() || undefined;
   const legacyUi = host("NEXUS_MOBILE_LEGACY_UI_HOST");
   const shareLinks = (data: unknown) => Array.isArray(data) && data.some((entry) => entry?.pathPrefix === "/a/");
+  const hasShareFilter = config.android?.intentFilters?.some((filter) => shareLinks(filter.data)) ?? false;
   return {
     ...config,
     ios: {
@@ -34,9 +34,17 @@ export function withHosts(config: ExpoConfig, env: Env = process.env): ExpoConfi
     },
     android: config.android && {
       ...config.android,
-      intentFilters: config.android.intentFilters?.map((filter) =>
-        legacyUi && shareLinks(filter.data) ? { ...filter, data: [...[filter.data ?? []].flat(), { scheme: "https", host: legacyUi, pathPrefix: "/a/" }] } : filter,
-      ),
+      intentFilters: [
+        ...(config.android.intentFilters?.map((filter) =>
+          legacyUi && shareLinks(filter.data) ? { ...filter, data: [...[filter.data ?? []].flat(), { scheme: "https", host: legacyUi, pathPrefix: "/a/" }] } : filter,
+        ) ?? []),
+        ...(legacyUi && !hasShareFilter ? [{
+          action: "VIEW" as const,
+          autoVerify: true,
+          data: [{ scheme: "https", host: legacyUi, pathPrefix: "/a/" }],
+          category: ["BROWSABLE", "DEFAULT"],
+        }] : []),
+      ],
     },
     extra: {
       ...config.extra,
