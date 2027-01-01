@@ -1,7 +1,7 @@
 # Packaging for the Electron app. It installs beside the GPUI app (its own bundle id), so both can
 # be tried on one machine. electron-builder.unsigned.cjs and electron-builder.release.cjs build on it. Nothing here is secret.
 appId: xyz.nexus.desktop-electron
-productName: Nexus (Electron)
+productName: ALPHA INTELLIGENCE ∞
 artifactName: nexus-electron-${version}-${os}-${arch}.${ext}
 directories:
   output: dist
@@ -40,9 +40,9 @@ mac:
   hardenedRuntime: true
   extendInfo:
     # macOS says these when the person first presses "Find in contacts", and first dictates or calls. Without it the system ends the app.
-    NSContactsUsageDescription: Nexus looks up the person you ask it to text. Your contacts stay on this Mac.
-    NSMicrophoneUsageDescription: Nexus listens while you dictate a message or talk to it in a voice call.
-    NSAppleEventsUsageDescription: Agents you run in Nexus can control other apps, such as Codex with computer use.
+    NSContactsUsageDescription: ALPHA INTELLIGENCE looks up the person you ask it to text. Your contacts stay on this Mac.
+    NSMicrophoneUsageDescription: ALPHA INTELLIGENCE listens while you dictate a message or talk to it in a voice call.
+    NSAppleEventsUsageDescription: Agents you run in ALPHA INTELLIGENCE can control other apps, such as Codex with computer use.
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.inherit.plist
   sign: ./scripts/sign-mac.cjs
