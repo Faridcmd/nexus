@@ -372,7 +372,7 @@ it("says nothing of the older app's damaged path list, on this launch or the nex
   expect(await readFile(fileOf(todays, 'paths'), 'utf8')).toBe('{')
 })
 
-it('bounds PDF reading, note, path-list and import files before parsing', async () => {
+it('bounds PDF reading, path-list and import files before parsing', async () => {
   const { own, open } = await start()
   await mkdir(own, { recursive: true })
   await writeFile(join(own, 'pdf-reading.json'), ' '.repeat(4 * 1024 * 1024 + 1))
