@@ -33,6 +33,12 @@ vi.mock('./browser', () => ({
 }))
 const { endBrowsers, webHandlers } = await import('./index')
 
+it('rejects Browser agent controls without a valid session', () => {
+  const say = webHandlers['app.web.say'] as (params: unknown, event: unknown) => void
+  expect(() => say({ session: '', say: 'stop' }, { sender: {} })).toThrow('There is no such session.')
+  expect(() => say({ session: 'x'.repeat(201), say: 'stop' }, { sender: {} })).toThrow('There is no such session.')
+})
+
 it('another person: the Browser of the one before ends, the window is told it has nothing, and its kept pages do not open it again', async () => {
   const watch = webHandlers['app.web.watch'] as (params: unknown, event: unknown) => Promise<{ tabs: unknown[] }>
   const before = await watch({ session: 'cs_a', on: true }, { sender: {} })
