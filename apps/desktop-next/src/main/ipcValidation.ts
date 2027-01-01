@@ -82,3 +82,23 @@ export function boundedIpcParams(value: unknown): boolean {
 
   return visit(value, 0)
 }
+
+
+/** Extra field-level checks for IPC methods whose values directly affect window/session state. */
+export function validAppParams(method: string, value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
+  const params = value as Record<string, unknown>
+  switch (method) {
+    case 'app.desktop.showing':
+      return params.session === null || (typeof params.session === 'string' && params.session.length <= 256)
+    case 'app.desktop.unsaved':
+      return Number.isSafeInteger(params.count) && (params.count as number) >= 0 && (params.count as number) <= 10_000 && typeof params.kept === 'boolean'
+    case 'app.desktop.recordShortcut':
+    case 'app.desktop.claimLinks':
+      return typeof params.on === 'boolean'
+    case 'app.desktop.coAuthor':
+      return params.on === undefined || typeof params.on === 'boolean'
+    default:
+      return true
+  }
+}
