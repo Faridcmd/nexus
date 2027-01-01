@@ -11,36 +11,95 @@ type Access = 'local' | 'account' | 'session'
  * "session" means local sessions remain usable without an account, but cloud sessions
  * must belong to a resolved account.
  *
- * Unknown methods fail closed. Add every new OwnMethod to exactly one set below.
+ * Record<OwnMethod, Access> makes every host-owned method require an explicit classification
+ * at compile time. Unknown runtime names fail closed.
  */
-const localMethods = new Set<OwnMethod>([
-  'host.state', 'host.looked',
-  'auth.signIn', 'auth.useKey', 'auth.cancel', 'auth.retry', 'auth.signOut', 'auth.continueWithout',
-  'latex.open', 'latex.keep', 'latex.close', 'latex.compile', 'latex.cancel', 'latex.pdf', 'latex.toPdf', 'latex.toSource',
-  'local.agents', 'local.search', 'local.projectFolders', 'local.startRequests', 'local.answerStart',
-  'local.folder', 'local.folderGone', 'local.trustFolder', 'local.forgetSites', 'local.shareMemory',
-  'local.opened', 'local.retry', 'local.updateNow', 'local.desktopData', 'local.history',
-  'code.suggest', 'code.blame', 'code.open', 'code.change', 'code.saved', 'code.close', 'code.keep',
-  'code.hover', 'code.definition', 'code.complete', 'code.format',
-  'project.folder', 'project.files', 'project.changes', 'project.read',
-])
+const methodAccess: Record<OwnMethod, Access> = {
+  'host.state': 'local',
+  'host.looked': 'local',
 
-const accountMethods = new Set<OwnMethod>([
-  'auth.switchOrg', 'code.suggestCheck', 'project.carryTrust',
-  'plans.state', 'plans.readAgain', 'plans.approve', 'plans.cancel', 'plans.takeCopied',
-  'plans.runs', 'plans.give', 'plans.startBots', 'plans.forget',
-  'remote.view', 'remote.set', 'remote.answer', 'remote.sameNetwork', 'remote.controller',
-  'remote.dismiss', 'remote.requestApproval', 'remote.confirmApprover', 'remote.trustGateway',
-  'remote.approveDevice', 'remote.controlledFrom',
-])
+  'auth.signIn': 'local',
+  'auth.useKey': 'local',
+  'auth.cancel': 'local',
+  'auth.retry': 'local',
+  'auth.signOut': 'local',
+  'auth.continueWithout': 'local',
+  'auth.switchOrg': 'account',
 
-const sessionMethods = new Set<OwnMethod>(['secrets.active', 'secrets.revoke'])
+  'latex.open': 'local',
+  'latex.keep': 'local',
+  'latex.close': 'local',
+  'latex.compile': 'local',
+  'latex.cancel': 'local',
+  'latex.pdf': 'local',
+  'latex.toPdf': 'local',
+  'latex.toSource': 'local',
+
+  'local.agents': 'local',
+  'local.search': 'local',
+  'local.projectFolders': 'local',
+  'local.startRequests': 'local',
+  'local.answerStart': 'local',
+  'local.folder': 'local',
+  'local.folderGone': 'local',
+  'local.trustFolder': 'local',
+  'local.forgetSites': 'local',
+  'local.shareMemory': 'local',
+  'local.opened': 'local',
+  'local.retry': 'local',
+  'local.updateNow': 'local',
+  'local.desktopData': 'local',
+  'local.history': 'local',
+
+  'code.suggestCheck': 'account',
+  'code.suggest': 'local',
+  'code.blame': 'local',
+  'code.open': 'local',
+  'code.change': 'local',
+  'code.saved': 'local',
+  'code.close': 'local',
+  'code.keep': 'local',
+  'code.hover': 'local',
+  'code.definition': 'local',
+  'code.complete': 'local',
+  'code.format': 'local',
+
+  'plans.state': 'account',
+  'plans.readAgain': 'account',
+  'plans.approve': 'account',
+  'plans.cancel': 'account',
+  'plans.takeCopied': 'account',
+  'plans.runs': 'account',
+  'plans.give': 'account',
+  'plans.startBots': 'account',
+  'plans.forget': 'account',
+
+  'project.folder': 'local',
+  'project.files': 'local',
+  'project.changes': 'local',
+  'project.read': 'local',
+  'project.carryTrust': 'account',
+
+  'remote.view': 'account',
+  'remote.set': 'account',
+  'remote.answer': 'account',
+  'remote.sameNetwork': 'account',
+  'remote.controller': 'account',
+  'remote.dismiss': 'account',
+  'remote.requestApproval': 'account',
+  'remote.confirmApprover': 'account',
+  'remote.trustGateway': 'account',
+  'remote.approveDevice': 'account',
+  'remote.controlledFrom': 'account',
+
+  'secrets.active': 'session',
+  'secrets.revoke': 'session',
+}
+
+export const classifiedHostMethods = Object.keys(methodAccess)
 
 export function hostMethodAccess(method: string): Access | 'deny' {
-  if (localMethods.has(method as OwnMethod)) return 'local'
-  if (accountMethods.has(method as OwnMethod)) return 'account'
-  if (sessionMethods.has(method as OwnMethod)) return 'session'
-  return 'deny'
+  return Object.hasOwn(methodAccess, method) ? methodAccess[method as OwnMethod] : 'deny'
 }
 
 export function mayCallHostMethod(method: string, params: unknown, signedIn: boolean): boolean {
@@ -55,6 +114,3 @@ export function mayCallHostMethod(method: string, params: unknown, signedIn: boo
   }
   return true
 }
-
-/** A compile-time tripwire: the policy only accepts real host-owned method names. */
-export type ClassifiedHostMethod = OwnMethod
