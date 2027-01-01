@@ -17,6 +17,7 @@ import { oldKeyStore, Remote } from './remote'
 import { Cloud } from './cloud'
 import { codeOf } from './rpc/code'
 import type { HostContext } from './context'
+import { parseToHostMessage } from './parseMessage'
 import { bridge, cutsWindows, TOKEN_EXPIRED } from './core'
 import { installedLatex } from './latex/installed'
 import { LocalService, wsTransport } from './local'
@@ -258,8 +259,15 @@ startClock({
 function attach(windowId: number, port: MessagePortMain) {
   ports.get(windowId)?.close()
   ports.set(windowId, port)
-  port.on('message', async ({ data, ports: [opened] }) => {
-    const message = data as ToHost
+  port.on('message', async ({ data, ports: transferred }) => {
+    const message = parseToHostMessage(data, transferred.length, (method): method is HostMethod =>
+      Object.hasOwn(ownHandlers, method) || Object.hasOwn(restHandlers, method),
+    )
+    if (!message) {
+      log('warn', 'refused malformed window-to-host IPC message')
+      return
+    }
+    const opened = transferred[0]
     const { context, open } = await ready
     if (message.kind === 'core') return opened && open(message.server, opened)
     if (message.kind === 'speech') return opened && serveSpeech(opened, () => context.auth.gateway)
