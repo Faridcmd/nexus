@@ -19,7 +19,7 @@ import { useAccounts } from './useWork'
 import { joinedOf } from './sources'
 import { Work } from './Work'
 
-/** The first run after the first card. "Set up Nexus" in the person's menu opens it again. */
+/** The first run after the first card. "Set up ALPHA" in the person's menu opens it again. */
 export function Onboarding({ step }: { step: Step | 'deciding' }) {
   return step === 'deciding' ? <Deciding /> : <Steps step={step} />
 }
