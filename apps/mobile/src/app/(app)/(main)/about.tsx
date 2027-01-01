@@ -13,9 +13,9 @@ export default function About() {
   return (
     <Page>
       <Section>
-        <Row icon="support" bareIcon label="Support" onPress={() => open(SITE_PAGES.support)} accessibilityRole="link" accessibilityHint="Opens nexus.inc in Safari" />
-        <Row icon="privacy" bareIcon label="Privacy policy" onPress={() => open(SITE_PAGES.privacyPolicy)} accessibilityRole="link" accessibilityHint="Opens nexus.inc in Safari" />
-        <Row icon="terms" bareIcon label="Terms of service" onPress={() => open(SITE_PAGES.terms)} accessibilityRole="link" accessibilityHint="Opens nexus.inc in Safari" />
+        <Row icon="support" bareIcon label="Legacy service support" detail="Opens the inherited service website" onPress={() => open(SITE_PAGES.support)} accessibilityRole="link" accessibilityHint="Opens the inherited service website in Safari" />
+        <Row icon="privacy" bareIcon label="Legacy service privacy policy" detail="Not ALPHA’s privacy policy" onPress={() => open(SITE_PAGES.privacyPolicy)} accessibilityRole="link" accessibilityHint="Opens the inherited service privacy policy in Safari" />
+        <Row icon="terms" bareIcon label="Legacy service terms" detail="Not ALPHA’s terms" onPress={() => open(SITE_PAGES.terms)} accessibilityRole="link" accessibilityHint="Opens the inherited service terms in Safari" />
       </Section>
       <Section>
         {expiresAt ? <Row label="Signed in until" value={new Date(expiresAt).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })} /> : null}
