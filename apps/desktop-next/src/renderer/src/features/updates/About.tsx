@@ -11,8 +11,8 @@ export function About() {
     <>
       <UpdateRows state={state} />
       <Section title="Legal">
-        <Row anchor="privacy-policy" label="Privacy policy" away open={() => openUrl('https://nexus.inc/legal/privacy')} />
-        <Row anchor="terms" label="Customer terms" away open={() => openUrl('https://nexus.inc/legal/customer-terms')} />
+        <Row anchor="privacy-policy" label="Legacy service privacy policy" hint="This is the inherited service's policy, not ALPHA's." away open={() => openUrl('https://nexus.inc/legal/privacy')} />
+        <Row anchor="terms" label="Legacy service customer terms" hint="These are the inherited service's terms, not ALPHA's." away open={() => openUrl('https://nexus.inc/legal/customer-terms')} />
       </Section>
     </>
   )
