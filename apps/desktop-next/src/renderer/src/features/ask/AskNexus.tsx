@@ -72,7 +72,7 @@ export function AskNexus() {
     <div className="flex h-full flex-col bg-background text-base text-foreground ring-1 ring-ring-menu ring-inset">
       <header className="drag flex h-11 shrink-0 items-center gap-0.5 pr-2 pl-4">
         <LogoMarkSmall className="mr-2 size-[18px] text-icon" />
-        <h1 className="min-w-0 flex-1 truncate text-sm font-medium">Ask Nexus</h1>
+        <h1 className="min-w-0 flex-1 truncate text-sm font-medium">Ask ALPHA</h1>
         {auth.status === 'signed-in' && <OrgPill org={auth.account.org} />}
         <Menu>
           <MenuTrigger asChild>
@@ -91,7 +91,7 @@ export function AskNexus() {
         <IconButton icon={X} label="Close" shortcut={keyCaps('Escape')} onClick={close} />
       </header>
       {auth.status === 'signed-out' ? (
-        <EmptyState className="flex-1" title="Sign in to ask Nexus" description="Ask Nexus requires an account. Sign in from the app window and it works here too." action={<Button variant="primary" onClick={() => openInApp('/')}>Open Nexus</Button>} />
+        <EmptyState className="flex-1" title="Sign in to ask ALPHA" description="Ask ALPHA requires an account. Sign in from the app window and it works here too." action={<Button variant="primary" onClick={() => openInApp('/')}>Open ALPHA</Button>} />
       ) : auth.status === 'checking' ? (
         <div className="animate-wait flex flex-1 items-center justify-center">
           <Spinner size={16} />
