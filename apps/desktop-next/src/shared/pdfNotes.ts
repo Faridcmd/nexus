@@ -66,10 +66,18 @@ const desk = (value: unknown): DeskSpot => ({ x: snap(number(record(value).x)), 
 const page = (value: unknown) => Math.max(whole(value), 1)
 const point = (value: unknown): PagePoint => ({ page: page(record(value).page), ...desk(value) })
 
-function ink(value: unknown): Ink {
+interface ParseBudget { points: number }
+function ink(value: unknown, budget: ParseBudget): Ink {
   const { width, strokes } = record(value)
   const wide = number(width)
-  const lines = (Array.isArray(strokes) ? strokes : fail()).map((stroke: unknown) => (Array.isArray(stroke) ? stroke : fail()).map(pair)).filter((stroke) => stroke.length)
+  if (!Array.isArray(strokes) || strokes.length > MOST_POINTS) return fail()
+  let count = 0
+  const lines = strokes.map((stroke: unknown) => {
+    if (!Array.isArray(stroke) || stroke.length > budget.points - count) return fail()
+    count += stroke.length
+    return stroke.map(pair)
+  }).filter((stroke) => stroke.length)
+  budget.points -= count
   return { width: lines.length && wide > 0 ? snap(wide) : PEN_WIDTH, strokes: lines }
 }
 /** At most MOST_TEXT bytes, whole letters. */
@@ -81,12 +89,12 @@ function short(words: string): string {
   return new TextDecoder().decode(all.subarray(0, end))
 }
 export const newCard = (): Card => ({ text: '', offset: [0, 0], size: CARD_SIZE, ink: { width: PEN_WIDTH, strokes: [] } })
-function card(value: unknown): Card {
+function card(value: unknown, budget: ParseBudget): Card {
   const { text: words, offset, size, ink: drawn } = record(value)
   const [wide, tall] = pair(size)
-  return { text: short(text(words)), offset: pair(offset), size: [Math.max(wide, 1), Math.max(tall, 1)], ink: drawn === undefined ? newCard().ink : ink(drawn) }
+  return { text: short(text(words)), offset: pair(offset), size: [Math.max(wide, 1), Math.max(tall, 1)], ink: drawn === undefined ? newCard().ink : ink(drawn, budget) }
 }
-function kind(value: unknown): Kind {
+function kind(value: unknown, budget: ParseBudget): Kind {
   const all = record(value)
   switch (all.kind) {
     case 'spot':
@@ -94,12 +102,12 @@ function kind(value: unknown): Kind {
     case 'desk':
       return { kind: 'desk', at: desk(all.at) }
     case 'ink':
-      return { kind: 'ink', page: page(all.page), ink: ink(all.ink) }
+      return { kind: 'ink', page: page(all.page), ink: ink(all.ink, budget) }
     case 'passage': {
       const { quote, position } = record(all.anchor)
       const { exact, prefix = '', suffix = '' } = record(quote)
       const { page: on, start } = record(position)
-      return { kind: 'passage', anchor: { quote: { exact: text(exact), prefix: text(prefix), suffix: text(suffix) }, position: { page: whole(on), start: whole(start) } }, at: point(all.at), text: text(all.text) }
+      return { kind: 'passage', anchor: { quote: { exact: text(exact), prefix: text(prefix), suffix: text(suffix) }, position: { page: whole(on), start: whole(start) } }, at: point(all.at), text: short(text(all.text)) }
     }
     default:
       return fail()
@@ -107,11 +115,11 @@ function kind(value: unknown): Kind {
 }
 
 /** A note as it is kept: whole and within bounds. Undefined for one that is damaged. */
-export function noteOf(value: unknown): Note | undefined {
+export function noteOf(value: unknown, budget: ParseBudget = { points: MOST_POINTS }): Note | undefined {
   try {
     const all = record(value)
-    const what = kind(all.kind)
-    const has = all.card === null || all.card === undefined ? null : card(all.card)
+    const what = kind(all.kind, budget)
+    const has = all.card === null || all.card === undefined ? null : card(all.card, budget)
     // Ink on the page has no card, and a card on a page or on the desk is one.
     const own = what.kind === 'ink' ? null : what.kind === 'passage' ? has : { ...(has ?? newCard()), offset: [0, 0] as const }
     const lifted = all.lifted && own && what.kind !== 'desk' ? desk(all.lifted) : undefined
