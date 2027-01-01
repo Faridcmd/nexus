@@ -18,6 +18,7 @@ import { Cloud } from './cloud'
 import { codeOf } from './rpc/code'
 import type { HostContext } from './context'
 import { parseToHostMessage } from './parseMessage'
+import { parseMainToHost } from './parseMainMessage'
 import { bridge, cutsWindows, TOKEN_EXPIRED } from './core'
 import { installedLatex } from './latex/installed'
 import { LocalService, wsTransport } from './local'
@@ -283,8 +284,13 @@ function attach(windowId: number, port: MessagePortMain) {
   port.start()
 }
 
-process.parentPort.on('message', ({ data, ports: [port] }) => {
-  const message = data as MainToHost
+process.parentPort.on('message', ({ data, ports: transferred }) => {
+  const message = parseMainToHost(data, transferred.length)
+  if (!message) {
+    log('warn', 'refused malformed main-to-host IPC message')
+    return
+  }
+  const port = transferred[0]
   switch (message.kind) {
     case 'config':
       return void start(message)
