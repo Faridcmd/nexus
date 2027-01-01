@@ -92,3 +92,7 @@ The review identifies authorization-boundary gaps and Gateway dependencies that 
 ## Desktop host operation boundary matrix
 
 The source-derived method-by-method authorization, project scope, logout/revocation requirements, and implementation sequence are tracked in [ALPHA Desktop Host Operation Boundary Matrix](./ALPHA_DESKTOP_HOST_OPERATION_BOUNDARY_MATRIX.md). This is an audit/design artifact only; runtime authorization is not yet implemented or tested.
+
+## Desktop IPC validation review
+
+The process-boundary review of Electron IPC, renderer-host MessagePorts, and main-host messages is documented in [ALPHA Desktop IPC Validation Review](./ALPHA_DESKTOP_IPC_VALIDATION_REVIEW.md). It records existing origin/window protections, runtime-schema gaps, connection lifecycle requirements, and a negative-test matrix. Static review only; runtime validation remains NOT TESTED.
