@@ -7,11 +7,13 @@ import { join } from 'node:path'
 
 /** As the composer's limit for one file. */
 const MAX = 100 * 1024 * 1024
+const MAX_SCOPE = 2_048
+const MAX_KEEP = 10_000
 const OLD = 60 * 60 * 1000
 
 export function draftFiles(root: string) {
   // Hashed: what the page says never becomes a path.
-  const folder = (scope: unknown) => (typeof scope === 'string' && scope ? join(root, createHash('sha256').update(scope).digest('hex')) : undefined)
+  const folder = (scope: unknown) => (typeof scope === 'string' && scope.length > 0 && scope.length <= MAX_SCOPE ? join(root, createHash('sha256').update(scope).digest('hex')) : undefined)
   const file = (scope: unknown, id: unknown) => {
     const at = folder(scope)
     return at && typeof id === 'string' && /^[\w-]{1,100}$/.test(id) ? join(at, id) : undefined
@@ -45,8 +47,8 @@ export function draftFiles(root: string) {
     },
     async sweep(scope: unknown, keep: unknown, now = Date.now()): Promise<void> {
       const at = folder(scope)
-      if (!at || !Array.isArray(keep)) return
-      const named = new Set(keep)
+      if (!at || !Array.isArray(keep) || keep.length > MAX_KEEP) return
+      const named = new Set(keep.filter((name): name is string => typeof name === 'string' && /^[\\w-]{1,100}$/.test(name)))
       for (const name of await readdir(at).catch(() => [])) {
         if (named.has(name)) continue
         const { mtimeMs } = await stat(join(at, name)).catch(() => ({ mtimeMs: now }))
