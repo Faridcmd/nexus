@@ -36,7 +36,8 @@ export function boundedIpcParams(value: unknown): boolean {
       return item.byteLength <= MAX_BINARY_BYTES && binary <= MAX_TOTAL_BYTES
     }
     if (ArrayBuffer.isView(item)) {
-      if (!(item instanceof Uint8Array)) active.delete(item)
+      if (!(item instanceof Uint8Array)) {
+        active.delete(item)
         return false
       }
       binary += item.byteLength
@@ -44,18 +45,35 @@ export function boundedIpcParams(value: unknown): boolean {
       return item.byteLength <= MAX_BINARY_BYTES && binary <= MAX_TOTAL_BYTES
     }
     if (Array.isArray(item)) {
-      if (item.length > MAX_ARRAY) { active.delete(item); return false }
-      for (const entry of item) if (!visit(entry, depth + 1)) { active.delete(item); return false }
+      if (item.length > MAX_ARRAY) {
+        active.delete(item)
+        return false
+      }
+      for (const entry of item) {
+        if (!visit(entry, depth + 1)) {
+          active.delete(item)
+          return false
+        }
+      }
       active.delete(item)
       return true
     }
 
     const prototype = Object.getPrototypeOf(item)
-    if (prototype !== Object.prototype && prototype !== null) { active.delete(item); return false }
+    if (prototype !== Object.prototype && prototype !== null) {
+      active.delete(item)
+      return false
+    }
     const keys = Object.keys(item)
-    if (keys.length > MAX_KEYS) { active.delete(item); return false }
+    if (keys.length > MAX_KEYS) {
+      active.delete(item)
+      return false
+    }
     for (const key of keys) {
-      if (key.length > MAX_KEY_LENGTH || !visit((item as Record<string, unknown>)[key], depth + 1)) { active.delete(item); return false }
+      if (key.length > MAX_KEY_LENGTH || !visit((item as Record<string, unknown>)[key], depth + 1)) {
+        active.delete(item)
+        return false
+      }
     }
     active.delete(item)
     return true
