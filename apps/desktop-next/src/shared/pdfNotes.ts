@@ -107,7 +107,7 @@ function kind(value: unknown, budget: ParseBudget): Kind {
       const { quote, position } = record(all.anchor)
       const { exact, prefix = '', suffix = '' } = record(quote)
       const { page: on, start } = record(position)
-      return { kind: 'passage', anchor: { quote: { exact: text(exact), prefix: text(prefix), suffix: text(suffix) }, position: { page: whole(on), start: whole(start) } }, at: point(all.at), text: short(text(all.text)) }
+      return { kind: 'passage', anchor: { quote: { exact: short(text(exact)), prefix: short(text(prefix)), suffix: short(text(suffix)) }, position: { page: whole(on), start: whole(start) } }, at: point(all.at), text: short(text(all.text)) }
     }
     default:
       return fail()
