@@ -37,7 +37,7 @@ function Line({ anchor, label, hint, children }: { anchor?: string; label: React
 
 /** Why the keys are not free for this command. */
 function inUse(keys: string, id: string): string | undefined {
-  if (isGlobal(keys, useDesktop.getState().state?.prefs.shortcut)) return 'Ask Nexus already uses this shortcut in every app.'
+  if (isGlobal(keys, useDesktop.getState().state?.prefs.shortcut)) return 'Ask ALPHA already uses this shortcut in every app.'
   const taken = takenBy(keys, id)
   return taken && `“${taken}” already uses this shortcut.`
 }
@@ -81,7 +81,7 @@ export function Shortcuts() {
   const listed = all.filter(listedShortcut).filter((c) => defaultKeys(c) || c.palette !== false)
   const count = Object.keys(changed).length
   const found = listed.filter((c) => (!only || c.id in changed) && matches(query, [c.label, areaOf(c)]))
-  const global = desktop && !only && matches(query, ['Global shortcut', 'Ask Nexus'])
+  const global = desktop && !only && matches(query, ['Global shortcut', 'Ask ALPHA'])
   const written = only ? [] : IN_TEXT.filter(([label]) => matches(query, [label, TEXT_AREA]))
   const cards = [
     ...AREAS.map((area) => ({ title: area as string, rows: found.filter((c) => c.keys && areaOf(c) === area), written: area === TEXT_AREA ? written : [] })),
