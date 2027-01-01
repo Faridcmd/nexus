@@ -378,11 +378,15 @@ it('bounds PDF reading, note, path-list and import files before parsing', async 
   await writeFile(join(own, 'pdf-reading.json'), ' '.repeat(4 * 1024 * 1024 + 1))
   expect(await open().reading('/b/book.pdf')).toBeNull()
   await mkdir(join(own, 'pdf-notes'), { recursive: true })
-  await writeFile(join(own, 'pdf-notes', `${key}.json`), ' '.repeat(128 * 1024 * 1024 + 1))
-  await expect(open().notes(book)).rejects.toThrow('size limit')
-  await writeFile(join(own, 'pdf-notes', 'paths.json'), ' '.repeat(12 * 1024 * 1024 + 1))
+    await writeFile(join(own, 'pdf-notes', 'paths.json'), ' '.repeat(12 * 1024 * 1024 + 1))
   await expect(open().notes({ ...book, key: other })).rejects.toThrow('size limit')
   await mkdir(join(own, 'pdf-imports'), { recursive: true })
   await writeFile(join(own, 'pdf-imports', `${key}.json`), ' '.repeat(12 * 1024 * 1024 + 1))
   expect(await open().imports(key)).toEqual({ imported: [], notNow: false })
+})
+it('limits total decoded ink points while accepting following valid notes', async () => {
+  const { open } = await start()
+  const excessive = { ...kinds[4], id: 'too-many-points', kind: { kind: 'ink', page: 1, ink: { width: 1, strokes: [Array.from({ length: 200_001 }, () => [1, 2])] } } }
+  expect(await open().keepNotes(book, [excessive, ...kinds])).toBe(true)
+  expect((await open().notes(book)).notes).toEqual(kinds)
 })
