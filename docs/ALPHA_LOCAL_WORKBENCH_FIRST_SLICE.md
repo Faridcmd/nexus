@@ -134,3 +134,22 @@ Before enabling an ALPHA local-only build, introduce a host-owned mode/policy ch
 - No application code was changed in this investigation.
 - No typecheck, lint, unit test, Rust test, packaged build or network-isolation test was run.
 - The findings are confirmed from source structure; actual network traffic remains unmeasured.
+
+
+## Filesystem, approval and process-lifecycle trace
+
+Additional source inspection:
+
+- `apps/desktop-next/src/host/code/place.ts` resolves the session/project folder with `realpath()`, resolves requested files with `realpath()`, and rejects paths outside the resolved workspace. This is a useful host-side boundary; the current review did not trace every engine-side read/write operation or test time-of-check/time-of-use behavior.
+- `apps/desktop-next/src/host/folder.ts` reads project trust and memory-sharing state from the local engine. The RPC surface also exposes `local.trustFolder` and `local.shareMemory` in `host/rpc/index.ts`; ALPHA must route trust changes through QUEEN policy/approval rather than treating a renderer toggle as sufficient authorization.
+- `apps/desktop-next/src/host/startRequests.ts` translates engine start requests and answers them through the local engine protocol. This is an existing approval interaction, but the reviewed file alone does not establish a complete command-level policy for every agent/harness.
+- `apps/desktop-next/src/host/plans/approval.ts` runs the Claude setup-token flow in a temporary private directory, filters inherited provider and Nexus variables, enforces a deadline, and removes the directory afterward. It is an account/provider credential workflow and must be excluded from a local-only slice unless separately redesigned and approved.
+- `crates/nexus-process-tree/src/lib.rs` documents process tracking by inherited `NEXUS_RUN` marker on Linux/macOS and Windows Job Objects. Its own documentation notes that a process can escape marker-based discovery by dropping the environment marker; ALPHA must test cancellation/cleanup across supported OSes and cannot assume a process-group signal alone is complete.
+- `apps/desktop-next/src/host/localFailure.ts` redacts token-shaped strings from the engine log tail before exposing it, but that is not proof that every log/error path or secret format is covered.
+
+### Implementation implications
+
+- Keep filesystem authorization in the host and engine, with canonical-path checks at the point of use; test traversal, symlink escape, and race-sensitive replacement cases.
+- Define ALPHA's command approval contract explicitly: command identity, working directory, arguments, environment allowlist, network/credential permissions, decision provenance, expiry, and cancellation. QUEEN is the policy authority; the renderer only presents requests and decisions.
+- Test descendant termination and orphan cleanup on Linux, macOS and Windows, including processes that spawn a new process group/session or alter inherited environment.
+- Treat the existing secret-redaction helper as one defense, not a complete secret-management guarantee.
