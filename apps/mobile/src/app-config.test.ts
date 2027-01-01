@@ -21,11 +21,11 @@ describe("the build's hosts", () => {
     expect(none.extra?.hosts).toEqual({});
   });
 
-  it("keeps the production sign-in and legacy domains in store builds", () => {
+  it("adds only the ALPHA build's configured UI host", () => {
     const before = structuredClone(expo);
     before.ios = {
       ...before.ios,
-      associatedDomains: ["webcredentials:nexus.inc", "applinks:nexus.inc", "applinks:ui.legacy.example.test", "webcredentials:ui.legacy.example.test"],
+      associatedDomains: ["applinks:ui.legacy.example.test", "webcredentials:ui.legacy.example.test"],
     };
     before.android = {
       ...before.android,
@@ -33,7 +33,6 @@ describe("the build's hosts", () => {
         action: "VIEW",
         autoVerify: true,
         data: [
-          { scheme: "https", host: "nexus.inc", pathPrefix: "/a/" },
           { scheme: "https", host: "ui.legacy.example.test", pathPrefix: "/a/" },
         ],
         category: ["BROWSABLE", "DEFAULT"],
@@ -49,7 +48,7 @@ describe("the build's hosts", () => {
 
   it("names no upstream domain when a build sets them empty", () => {
     const none = withHosts(expo, { NEXUS_MOBILE_LEGACY_UI_HOST: "", NEXUS_MOBILE_LEGACY_GATEWAY_HOST: "", NEXUS_MOBILE_DEV_GATEWAY_HOST: " " });
-    expect(none.ios?.associatedDomains).toEqual(["webcredentials:nexus.inc", "applinks:nexus.inc"]);
+    expect(none.ios?.associatedDomains).toBeUndefined();
     expect(none.android?.intentFilters).toBeUndefined();
     expect(none.extra?.hosts).toEqual({});
     expect(JSON.stringify(none)).not.toMatch(/legacy\.example|dev\.example/);
