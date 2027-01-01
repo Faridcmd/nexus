@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boundedIpcParams } from './ipcValidation'
+import { boundedIpcParams, validAppParams } from './ipcValidation'
 
 describe('renderer IPC parameter bounds', () => {
   it('accepts ordinary structured-clone values and supported binary payloads', () => {
@@ -27,4 +27,13 @@ describe('renderer IPC parameter bounds', () => {
     expect(boundedIpcParams(new Date())).toBe(false)
     expect(boundedIpcParams(Number.NaN)).toBe(false)
   })
+  it('validates high-impact desktop state fields', () => {
+    expect(validAppParams('app.desktop.showing', { session: 's'.repeat(257) })).toBe(false)
+    expect(validAppParams('app.desktop.showing', { session: null })).toBe(true)
+    expect(validAppParams('app.desktop.unsaved', { count: -1, kept: true })).toBe(false)
+    expect(validAppParams('app.desktop.unsaved', { count: 2, kept: true })).toBe(true)
+    expect(validAppParams('app.desktop.recordShortcut', { on: 'yes' })).toBe(false)
+    expect(validAppParams('app.desktop.coAuthor', {})).toBe(true)
+  })
+
 })
