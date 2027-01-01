@@ -102,7 +102,9 @@ export function tellOfAsk(session: string, body: string) {
 /** A pull request changed (the page watches, and says whether the agent was already sent it). */
 export function tellPull({ session, title, body, path }: { session: string; title: string; body: string; path: string }) {
   const { notify } = prefs()
-  if ([session, title, body, path].some((one) => typeof one !== 'string') || !path.startsWith('/session/')) return
+  if (typeof session !== 'string' || session.length < 1 || session.length > 256 || typeof title !== 'string' || title.length > 4_000 || typeof body !== 'string' || body.length > 4_000 || typeof path !== 'string' || path.length > 2_048) return
+  const sessionPath = `/session/${encodeURIComponent(session)}`
+  if (!(path === sessionPath || path.startsWith(`${sessionPath}/`) || path.startsWith(`${sessionPath}?`))) return
   if (notify.pull === 'off' || !hears(notify, sessions().find(({ id }) => id === session)?.server, Date.now()) || notify.muted.includes(session) || lookingAt(session)) return
   const words = { title: title.slice(0, 120), body: body.slice(0, 300) }
   const open = () => ask({ kind: 'path', path })
@@ -112,7 +114,7 @@ export function tellPull({ session, title, body, path }: { session: string; titl
 /** Messages already told: every window hears the same ones. */
 const told = new Set<string>()
 export function tellMessage({ id, channel, thread, title, body }: { id: string; channel: string; thread?: string; title: string; body: string }) {
-  if ([id, channel, title, body].some((one) => typeof one !== 'string') || told.has(id)) return
+  if (typeof id !== 'string' || id.length < 1 || id.length > 256 || typeof channel !== 'string' || channel.length < 1 || channel.length > 256 || (thread !== undefined && (typeof thread !== 'string' || thread.length < 1 || thread.length > 256)) || typeof title !== 'string' || title.length > 4_000 || typeof body !== 'string' || body.length > 4_000 || told.has(id)) return
   told.add(id)
   if (told.size > 500) told.delete(told.values().next().value!)
   const { pausedUntil } = prefs().notify
@@ -127,6 +129,7 @@ const inFront = (win: BrowserWindow) => win.isVisible() && !win.isMinimized() &&
 const showsChannel = (channel: string) =>
   appWindows().some((win) => inFront(win) && win.webContents.getURL().split('#')[1]?.split('?')[0] === `/channel/${encodeURIComponent(channel)}`)
 export function readChannel(channel: string) {
+  if (typeof channel !== 'string' || channel.length > 256) return
   if (showsChannel(channel)) shown.get(`channel:${channel}`)?.notification.close()
 }
 
