@@ -48,7 +48,7 @@ export function draftFiles(root: string) {
     async sweep(scope: unknown, keep: unknown, now = Date.now()): Promise<void> {
       const at = folder(scope)
       if (!at || !Array.isArray(keep) || keep.length > MAX_KEEP) return
-      const named = new Set(keep.filter((name): name is string => typeof name === 'string' && /^[\\w-]{1,100}$/.test(name)))
+      const named = new Set(keep.filter((name): name is string => typeof name === 'string' && /^[\w-]{1,100}$/.test(name)))
       for (const name of await readdir(at).catch(() => [])) {
         if (named.has(name)) continue
         const { mtimeMs } = await stat(join(at, name)).catch(() => ({ mtimeMs: now }))
