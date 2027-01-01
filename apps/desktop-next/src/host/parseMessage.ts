@@ -1,5 +1,5 @@
 import type { HostMethod } from './contract'
-import type { RpcCore, RpcRequest, RpcSpeech } from './ipc'
+import type { RpcCore, RpcRequest, RpcSpeech, ToHost } from './ipc'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
