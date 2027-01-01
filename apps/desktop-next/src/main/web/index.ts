@@ -284,8 +284,9 @@ export const webHandlers: Handlers<keyof WebApi> = {
     const win = windowOf(event)
     if (win && Array.isArray(named)) keys.set(win, new Set(named.filter((name) => typeof name === 'string' && /^Mod\+/.test(name) && !/^Mod\+[ACVXZYF]$/.test(name)).slice(0, 200)))
   },
-  'app.web.say': (params) => {
-    const session = typeof params.session === 'string' ? params.session : ''
+  'app.web.say': (params, event) => {
+    // A detached Browser may control only the session assigned to its own window.
+    const session = sessionOf(params, event)
     const one = all.get(session)
     const { say } = params
     if (!one) return
