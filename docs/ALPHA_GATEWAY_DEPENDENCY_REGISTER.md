@@ -76,3 +76,24 @@ This register is based on the source files listed above and the fork guide.
 No service endpoint was contacted. No OAuth client was registered.
 No build, test suite, dependency audit or runtime network test has been run.
 No production or ALPHA Main Project files were changed.
+
+
+## Follow-up source trace (2027-01-01)
+
+The following items were verified on `alpha-independent-redesign` after the initial register:
+
+| Area | Verified source behavior | ALPHA disposition |
+|---|---|---|
+| Mobile app links | `apps/mobile/app.json` originally named `nexus.inc` for iOS associated domains and Android `/a/` links. The ALPHA fork defaults now omit those upstream host bindings. | ALPHA custom domains must be supplied only through reviewed ALPHA build configuration. |
+| Mobile URL schemes | The app retains the legacy `nexus` and `xyz.nexus.app` schemes alongside the new `alpha` scheme. | Compatibility aliases remain intentionally; remove only after migration and install/upgrade tests. |
+| Mobile store identity | `apps/mobile/app.config.ts` supports environment-provided EAS owner/project, iOS bundle/team, Android package and Google services file. | No ALPHA store identity or signing credentials are present; do not invent them. |
+| Mobile CI | `.github/workflows/mobile.yml` runs unsigned checks and emulator/simulator builds for pull requests; the fork config check expects no EAS owner/project or Apple team and no extra hosts. | CI can validate a fork build, but it does not provision ALPHA store identities or backend services. |
+| CLI product surface | `apps/cli/src` includes account, billing, provider keys, machines, remote control, schedules, bots, plans and other Gateway-backed modules. | Treat CLI as a broad product client, not a local-only ALPHA executable. Each remote capability needs an explicit QUEEN policy and ALPHA API owner before activation. |
+| CLI CI | `.github/workflows/cli.yml` runs on pull requests, merge queue and pushes to `main`; it does not automatically validate this isolated branch merely because commits were pushed. | A branch-specific PR or approved manual validation is still required to obtain actual CI evidence. |
+| Full CI orchestration | `.github/workflows/full-ci.yml` invokes the crate, CLI and desktop workflows only when the `full-ci` label is added to a pull request. | Do not report checks as passed while no workflow run exists. |
+
+### Updated mobile identity change
+
+Commit `b8f633f265a06d1b26e2bac139296c190f8eafe7` changes the Expo slug to `alpha-intelligence-infinity`, removes the default Nexus-hosted iOS associated domains and Android app-link intent filter, and adds `alpha` while retaining the legacy URL schemes. This is a source-level isolation change only; native build, install/upgrade, deep-link and store validation remain NOT TESTED.
+
+The upstream API base URL, Gateway auth/device flows, engine artifact source, desktop package identifiers and several internal Nexus protocol/config names remain in source. They are not relabeled as ALPHA until a compatible ALPHA-owned replacement exists.
