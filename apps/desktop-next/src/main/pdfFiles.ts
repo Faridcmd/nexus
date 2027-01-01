@@ -1,4 +1,4 @@
-import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { bounded, isNotesKey, type Note, noteOf } from '../shared/pdfNotes'
 
@@ -6,6 +6,10 @@ import { bounded, isNotesKey, type Note, noteOf } from '../shared/pdfNotes'
 // this app's own folder. What today's app kept is read when we have nothing yet, and never written.
 
 const FILES = 500
+const MAX_READING_BYTES = 4 * 1024 * 1024
+const MAX_PATHS_BYTES = 12 * 1024 * 1024
+const MAX_NOTES_BYTES = 128 * 1024 * 1024
+const MAX_IMPORTS_BYTES = 12 * 1024 * 1024
 type Kept = Record<string, { reading: unknown; at: number }>
 
 /** The paths remembered, to find the notes of a file whose bytes changed. */
@@ -25,7 +29,7 @@ const isPath = (file: unknown): file is string => typeof file === 'string' && fi
 export function pdfFiles(own: string, todays: string, saving: boolean) {
   const readings = async (folder: string): Promise<Kept> => {
     try {
-      const kept: unknown = JSON.parse(await readFile(join(folder, 'pdf-reading.json'), 'utf8'))
+      const kept: unknown = JSON.parse(await readLimited(join(folder, 'pdf-reading.json'), MAX_READING_BYTES))
       return kept && typeof kept === 'object' && !Array.isArray(kept) ? (kept as Kept) : {}
     } catch {
       return {}
@@ -135,7 +139,8 @@ export function pdfFiles(own: string, todays: string, saving: boolean) {
     async keepNotes(of: NotesFor, some: unknown): Promise<boolean | 'notes-only'> {
       const { key, id, file } = asked(of)
       if (!key || !file || !Array.isArray(some)) return false
-      const notes = bounded(some.flatMap((one) => noteOf(one) ?? []))
+      const budget = { points: 200_000 }
+      const notes = bounded(some.slice(0, 5_000).flatMap((one) => noteOf(one, budget) ?? []))
       if (!saving) {
         unsaved.set(key, notes)
         return false
@@ -163,7 +168,7 @@ export function pdfFiles(own: string, todays: string, saving: boolean) {
     },
     async keepImports(key: unknown, { imported, notNow }: { imported: readonly string[]; notNow: boolean }): Promise<void> {
       if (!isNotesKey(key) || !saving || !Array.isArray(imported)) return
-      const text = JSON.stringify({ not_now: notNow === true, imported: imported.filter(isMark).slice(0, 50_000).sort() })
+      const text = JSON.stringify({ not_now: notNow === true, imported: imported.slice(0, 50_000).filter(isMark).sort() })
       await inTurn(() => writeWhole(join(own, 'pdf-imports', `${key}.json`), text)).catch(() => {})
     },
   }
@@ -177,7 +182,7 @@ const NO_IMPORTS: Imports = { imported: [], notNow: false }
 const isMark = (id: unknown): id is string => typeof id === 'string' && id.length < 200
 async function readImports(folder: string, key: string): Promise<Imports | undefined> {
   try {
-    const { not_now, imported } = JSON.parse(await readFile(join(folder, 'pdf-imports', `${key}.json`), 'utf8')) as { not_now?: unknown; imported?: unknown }
+    const { not_now, imported } = JSON.parse(await readLimited(join(folder, 'pdf-imports', `${key}.json`), MAX_IMPORTS_BYTES)) as { not_now?: unknown; imported?: unknown }
     return { notNow: not_now === true, imported: Array.isArray(imported) ? imported.filter(isMark) : [] }
   } catch {
     return
@@ -195,7 +200,7 @@ interface Damage { mend: boolean; tell(at: string): void }
 /** Undefined: there are none. `damage` is told only after the damaged original is safe. */
 async function readNotes(folder: string, key: string, damage?: Damage): Promise<Note[] | undefined> {
   const at = join(folder, `${key}.json`)
-  const text = await optionalFile(at)
+  const text = await optionalFile(at, MAX_NOTES_BYTES)
   if (text === undefined) return
   let kept: unknown[] | undefined
   try {
@@ -212,9 +217,28 @@ async function readNotes(folder: string, key: string, damage?: Damage): Promise<
   }
   return notes && bounded(notes)
 }
-async function optionalFile(path: string) {
+/** Read at most a fixed number of bytes from an already-open file; never trust its reported size alone. */
+async function readLimited(path: string, maximum: number): Promise<string> {
+  const file = await open(path, 'r')
   try {
-    return await readFile(path, 'utf8')
+    const { size } = await file.stat()
+    if (!Number.isSafeInteger(size) || size < 0 || size > maximum) throw new Error('PDF data file exceeds its size limit')
+    const bytes = Buffer.alloc(size)
+    let offset = 0
+    while (offset < size) {
+      const { bytesRead } = await file.read(bytes, offset, size - offset, offset)
+      if (!bytesRead) throw new Error('PDF data file changed while being read')
+      offset += bytesRead
+    }
+    return bytes.toString('utf8')
+  } finally {
+    await file.close()
+  }
+}
+
+async function optionalFile(path: string, maximum = MAX_PATHS_BYTES) {
+  try {
+    return await readLimited(path, maximum)
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
     return undefined
@@ -222,7 +246,7 @@ async function optionalFile(path: string) {
 }
 async function readPaths(folder: string, damage?: Damage): Promise<Paths> {
   const at = join(folder, 'paths.json')
-  const text = await optionalFile(at)
+  const text = await optionalFile(at, MAX_PATHS_BYTES)
   if (text === undefined) return {}
   try {
     const all: unknown = JSON.parse(text)
