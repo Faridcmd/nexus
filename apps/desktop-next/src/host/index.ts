@@ -315,12 +315,26 @@ process.parentPort.on('message', ({ data, ports: transferred }) => {
       return void ready.then(({ news }) => news.allow(message.session, message.request))
     case 'copied-token':
       return void ready.then(({ context }) => context.plans.copied(message.text))
-    case 'sealed':
-      seals.get(message.id)?.(message)
-      return void seals.delete(message.id)
-    case 'old-secret':
-      secrets.get(message.id)?.(message.text)
-      return void secrets.delete(message.id)
+    case 'sealed': {
+      const pending = seals.get(message.id)
+      if (!pending) {
+        log('warn', 'ignored unmatched or stale seal response')
+        return
+      }
+      seals.delete(message.id)
+      pending(message)
+      return
+    }
+    case 'old-secret': {
+      const pending = secrets.get(message.id)
+      if (!pending) {
+        log('warn', 'ignored unmatched or stale old-secret response')
+        return
+      }
+      secrets.delete(message.id)
+      pending(message.text)
+      return
+    }
     case 'stop-session':
       return void ready.then(({ news }) => news.stopSession(message.session))
     case 'detach':
