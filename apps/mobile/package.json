@@ -85,7 +85,7 @@
   },
   "private": true,
   "license": "MIT",
-  "description": "Nexus for iPhone, iPad and Android: an Expo app on the Gateway, through @nexus/kit.",
+  "description": "ALPHA INTELLIGENCE ∞ for iPhone, iPad and Android: an ALPHA mobile app. The independent Gateway integration remains to be implemented.",
   "overrides": {
     "react-dom": "19.3.0"
   }
