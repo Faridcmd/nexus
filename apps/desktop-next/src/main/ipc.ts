@@ -221,7 +221,7 @@ export function registerAppHandlers() {
       }
       const input = params ?? {}
       if (!boundedIpcParams(input)) {
-        log('warn', \`refused \${method} with malformed or oversized parameters\`)
+        log('warn', `refused ${method} with malformed or oversized parameters`)
         throw new Error('Invalid request.')
       }
       called()
