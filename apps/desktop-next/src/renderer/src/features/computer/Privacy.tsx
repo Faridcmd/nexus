@@ -35,7 +35,7 @@ function Online() {
   const save = useSave(['presence'], ['team'])
   if (!presence.data) return null
   return (
-    <Row anchor="show-online" label="Show when I'm online" hint="Teammates can see when Nexus is open and what you're working on. They can't see your content.">
+    <Row anchor="show-online" label="Show when I'm online" hint="Teammates can see when ALPHA is open and what you're working on. They can't see your content.">
       {save.status}
       <Switch label="Show when I'm online" checked={presence.data.visible} disabled={save.busy} onCheckedChange={(visible) => void save.save(() => call('members.setPresence', { visible }))} />
     </Row>
@@ -48,11 +48,11 @@ function Errors() {
     <Section title="Diagnostics">
       {platform().has.desktop ? (
         <>
-          <Reports kind="crash" anchor="error-reports" label="Send crash reports" hint="They never include your messages, code or files. When off, Nexus asks after a crash." />
+          <Reports kind="crash" anchor="error-reports" label="Send crash reports" hint="They never include your messages, code or files. When off, ALPHA asks after a crash." />
           <Reports kind="error" anchor="other-errors" label="Send other error reports" hint="When something goes wrong without a crash. They never include your messages, code or files." />
         </>
       ) : (
-        <Reports kind="crash" anchor="error-reports" label="Send crash and error reports" hint="They never include your messages, code or files. This also tells Nexus when you use the app, and which part." />
+        <Reports kind="crash" anchor="error-reports" label="Send crash and error reports" hint="They never include your messages, code or files. This also tells ALPHA when you use the app, and which part." />
       )}
     </Section>
   )
@@ -70,7 +70,7 @@ function Reports({ kind, label, ...row }: { kind: 'crash' | 'error'; anchor: str
 /** Conversations of other coding agents. Off until the person turns it on. */
 function History() {
   const { on, lock, canChange, older } = useHistorySetting()
-  const row = { anchor: 'history', label: 'Show Claude Code and Codex conversations', hint: 'Nothing leaves this computer. Nexus only reads the titles and folders.' + (older && !lock ? ' Update Nexus on this computer to change this.' : ''), ...(lock && { lock }) }
+  const row = { anchor: 'history', label: 'Show Claude Code and Codex conversations', hint: 'Nothing leaves this computer. ALPHA only reads the titles and folders.' + (older && !lock ? ' Update ALPHA on this computer to change this.' : ''), ...(lock && { lock }) }
   if (canChange && on !== undefined) return <SwitchRow {...row} on={on} change={(localHistory) => ({ localHistory })} />
   return (
     <Row {...row}>
