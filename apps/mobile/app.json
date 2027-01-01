@@ -1,20 +1,23 @@
 {
   "expo": {
     "name": "ALPHA INTELLIGENCE ∞",
-    "slug": "nexus",
+    "slug": "alpha-intelligence-infinity",
     "version": "0.1.6",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "associatedDomains": ["webcredentials:nexus.inc", "applinks:nexus.inc"],
       "entitlements": {
-        "com.apple.security.application-groups": ["group.xyz.nexus.ios"]
+        "com.apple.security.application-groups": [
+          "group.xyz.nexus.ios"
+        ]
       },
       "infoPlist": {
         "NSLocalNetworkUsageDescription": "ALPHA connects straight to your computer on the same network, so controlling your sessions is faster and stays between your devices.",
-        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -22,7 +25,9 @@
         "NSPrivacyAccessedAPITypes": [
           {
             "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
-            "NSPrivacyAccessedAPITypeReasons": ["AC6B.1"]
+            "NSPrivacyAccessedAPITypeReasons": [
+              "AC6B.1"
+            ]
           }
         ],
         "NSPrivacyCollectedDataTypes": [
@@ -30,55 +35,74 @@
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeName",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
-            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
-            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeUserID",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
-            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePhotosorVideos",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
-            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUserContent",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
-            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeCustomerSupport",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
-            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherUsageData",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
-            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality", "NSPrivacyCollectedDataTypePurposeAnalytics"]
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality",
+              "NSPrivacyCollectedDataTypePurposeAnalytics"
+            ]
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeCrashData",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
-            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
           },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeOtherDiagnosticData",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
-            "NSPrivacyCollectedDataTypePurposes": ["NSPrivacyCollectedDataTypePurposeAppFunctionality"]
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
           }
         ]
       },
@@ -97,16 +121,9 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.WRITE_CONTACTS"],
-      "intentFilters": [
-        {
-          "action": "VIEW",
-          "autoVerify": true,
-          "data": [
-            { "scheme": "https", "host": "nexus.inc", "pathPrefix": "/a/" }
-          ],
-          "category": ["BROWSABLE", "DEFAULT"]
-        }
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.WRITE_CONTACTS"
       ]
     },
     "plugins": [
@@ -122,24 +139,66 @@
       ],
       "@bacons/apple-targets",
       "./plugins/with-app-shortcuts.js",
-      ["expo-router", { "sitemap": false }],
+      [
+        "expo-router",
+        {
+          "sitemap": false
+        }
+      ],
       [
         "expo-sharing",
         {
           "android": {
             "enabled": true,
-            "singleShareMimeTypes": ["image/*", "text/csv", "text/tab-separated-values", "text/markdown", "application/json", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
-            "multipleShareMimeTypes": ["image/*", "text/csv", "text/tab-separated-values", "text/markdown", "application/json", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]
+            "singleShareMimeTypes": [
+              "image/*",
+              "text/csv",
+              "text/tab-separated-values",
+              "text/markdown",
+              "application/json",
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            ],
+            "multipleShareMimeTypes": [
+              "image/*",
+              "text/csv",
+              "text/tab-separated-values",
+              "text/markdown",
+              "application/json",
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            ]
           }
         }
       ],
-      ["expo-secure-store", { "faceIDPermission": false }],
-      ["expo-notifications", { "icon": "./assets/android-icon-monochrome.png", "color": "#0E100F", "defaultChannel": "sessions" }],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#0E100F",
+          "defaultChannel": "sessions"
+        }
+      ],
       "expo-web-browser",
       "expo-font",
       "expo-sqlite",
-      ["expo-contacts", { "contactsPermission": "ALPHA finds the people you ask it to text. Your contacts stay on this iPhone." }],
-      ["expo-camera", { "cameraPermission": "ALPHA uses the camera to scan connection codes and take photos you choose to attach.", "recordAudioAndroid": false }],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "ALPHA finds the people you ask it to text. Your contacts stay on this iPhone."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "ALPHA uses the camera to scan connection codes and take photos you choose to attach.",
+          "recordAudioAndroid": false
+        }
+      ],
       [
         "expo-image-picker",
         {
@@ -177,7 +236,11 @@
         }
       ]
     ],
-    "scheme": ["nexus", "xyz.nexus.app"],
+    "scheme": [
+      "alpha",
+      "nexus",
+      "xyz.nexus.app"
+    ],
     "experiments": {
       "typedRoutes": true
     }
