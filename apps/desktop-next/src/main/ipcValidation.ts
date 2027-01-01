@@ -12,7 +12,7 @@ const MAX_TOTAL_BYTES = 160 * 1024 * 1024
 
 /** False for malformed or unreasonably large renderer-controlled IPC values. */
 export function boundedIpcParams(value: unknown): boolean {
-  const seen = new WeakSet<object>()
+  const active = new WeakSet<object>()
   let nodes = 0
   let strings = 0
   let binary = 0
@@ -27,31 +27,37 @@ export function boundedIpcParams(value: unknown): boolean {
       return size <= MAX_STRING_BYTES && strings <= MAX_TOTAL_STRING_BYTES
     }
     if (typeof item !== 'object') return false
-    if (seen.has(item)) return false
-    seen.add(item)
+    if (active.has(item)) return false
+    active.add(item)
 
     if (item instanceof ArrayBuffer) {
       binary += item.byteLength
+      active.delete(item)
       return item.byteLength <= MAX_BINARY_BYTES && binary <= MAX_TOTAL_BYTES
     }
     if (ArrayBuffer.isView(item)) {
-      if (!(item instanceof Uint8Array)) return false
+      if (!(item instanceof Uint8Array)) active.delete(item)
+        return false
+      }
       binary += item.byteLength
+      active.delete(item)
       return item.byteLength <= MAX_BINARY_BYTES && binary <= MAX_TOTAL_BYTES
     }
     if (Array.isArray(item)) {
-      if (item.length > MAX_ARRAY) return false
-      for (const entry of item) if (!visit(entry, depth + 1)) return false
+      if (item.length > MAX_ARRAY) { active.delete(item); return false }
+      for (const entry of item) if (!visit(entry, depth + 1)) { active.delete(item); return false }
+      active.delete(item)
       return true
     }
 
     const prototype = Object.getPrototypeOf(item)
-    if (prototype !== Object.prototype && prototype !== null) return false
+    if (prototype !== Object.prototype && prototype !== null) { active.delete(item); return false }
     const keys = Object.keys(item)
-    if (keys.length > MAX_KEYS) return false
+    if (keys.length > MAX_KEYS) { active.delete(item); return false }
     for (const key of keys) {
-      if (key.length > MAX_KEY_LENGTH || !visit((item as Record<string, unknown>)[key], depth + 1)) return false
+      if (key.length > MAX_KEY_LENGTH || !visit((item as Record<string, unknown>)[key], depth + 1)) { active.delete(item); return false }
     }
+    active.delete(item)
     return true
   }
 
