@@ -117,13 +117,16 @@ function kind(value: unknown, budget: ParseBudget): Kind {
 /** A note as it is kept: whole and within bounds. Undefined for one that is damaged. */
 export function noteOf(value: unknown, budget: ParseBudget = { points: MOST_POINTS }): Note | undefined {
   try {
+    const local = { points: budget.points }
     const all = record(value)
-    const what = kind(all.kind, budget)
-    const has = all.card === null || all.card === undefined ? null : card(all.card, budget)
+    const what = kind(all.kind, local)
+    const has = all.card === null || all.card === undefined ? null : card(all.card, local)
     // Ink on the page has no card, and a card on a page or on the desk is one.
     const own = what.kind === 'ink' ? null : what.kind === 'passage' ? has : { ...(has ?? newCard()), offset: [0, 0] as const }
     const lifted = all.lifted && own && what.kind !== 'desk' ? desk(all.lifted) : undefined
-    return { id: text(all.id) || fail(), hue: HUES.includes(all.hue as Hue) ? (all.hue as Hue) : fail(), kind: what, card: own, created: whole(all.created), edited: whole(all.edited), ...(lifted && { lifted }) }
+    const note = { id: text(all.id) || fail(), hue: HUES.includes(all.hue as Hue) ? (all.hue as Hue) : fail(), kind: what, card: own, created: whole(all.created), edited: whole(all.edited), ...(lifted && { lifted }) }
+    budget.points = local.points
+    return note
   } catch (error) {
     if (error instanceof Damaged) return
     throw error
