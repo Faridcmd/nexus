@@ -1,4 +1,4 @@
-import { chmod, mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, open, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { bounded, isNotesKey, type Note, noteOf } from '../shared/pdfNotes'
 
@@ -30,7 +30,7 @@ export function pdfFiles(own: string, todays: string, saving: boolean) {
   const readings = async (folder: string): Promise<Kept> => {
     try {
       const kept: unknown = JSON.parse(await readLimited(join(folder, 'pdf-reading.json'), MAX_READING_BYTES))
-      return kept && typeof kept === 'object' && !Array.isArray(kept) ? (kept as Kept) : {}
+      return kept && typeof kept === 'object' && !Array.isArray(kept) ? Object.fromEntries(Object.entries(kept).slice(-FILES)) as Kept : {}
     } catch {
       return {}
     }
@@ -166,8 +166,10 @@ export function pdfFiles(own: string, todays: string, saving: boolean) {
       if (!isNotesKey(key)) return NO_IMPORTS
       return (await readImports(own, key)) ?? (await readImports(todays, key)) ?? NO_IMPORTS
     },
-    async keepImports(key: unknown, { imported, notNow }: { imported: readonly string[]; notNow: boolean }): Promise<void> {
-      if (!isNotesKey(key) || !saving || !Array.isArray(imported)) return
+    async keepImports(key: unknown, value: unknown): Promise<void> {
+      if (!isNotesKey(key) || !saving || !value || typeof value !== 'object' || Array.isArray(value)) return
+      const { imported, notNow } = value as { imported?: unknown; notNow?: unknown }
+      if (!Array.isArray(imported)) return
       const text = JSON.stringify({ not_now: notNow === true, imported: imported.slice(0, 50_000).filter(isMark).sort() })
       await inTurn(() => writeWhole(join(own, 'pdf-imports', `${key}.json`), text)).catch(() => {})
     },
@@ -183,7 +185,7 @@ const isMark = (id: unknown): id is string => typeof id === 'string' && id.lengt
 async function readImports(folder: string, key: string): Promise<Imports | undefined> {
   try {
     const { not_now, imported } = JSON.parse(await readLimited(join(folder, 'pdf-imports', `${key}.json`), MAX_IMPORTS_BYTES)) as { not_now?: unknown; imported?: unknown }
-    return { notNow: not_now === true, imported: Array.isArray(imported) ? imported.filter(isMark) : [] }
+    return { notNow: not_now === true, imported: Array.isArray(imported) ? imported.slice(0, 50_000).filter(isMark) : [] }
   } catch {
     return
   }
@@ -209,7 +211,8 @@ async function readNotes(folder: string, key: string, damage?: Damage): Promise<
   } catch {
     // Cut short, or no such file.
   }
-  const notes = kept?.flatMap((one) => noteOf(one) ?? [])
+  const budget = { points: 200_000 }
+  const notes = kept?.slice(0, 5_000).flatMap((one) => noteOf(one, budget) ?? [])
   if (damage && (!notes || notes.length < kept!.length)) {
     if (damage.mend) await aside(at)
     damage.tell(at)
@@ -250,7 +253,7 @@ async function readPaths(folder: string, damage?: Damage): Promise<Paths> {
   if (text === undefined) return {}
   try {
     const all: unknown = JSON.parse(text)
-    if (all && typeof all === 'object' && !Array.isArray(all)) return all as Paths
+    if (all && typeof all === 'object' && !Array.isArray(all)) return Object.fromEntries(Object.entries(all).slice(-PATHS).filter(([path, value]) => isPath(path) && value && typeof value === 'object' && !Array.isArray(value) && isNotesKey((value as { key?: unknown }).key))) as Paths
   } catch {
     // Preserve the original before starting another list.
   }
