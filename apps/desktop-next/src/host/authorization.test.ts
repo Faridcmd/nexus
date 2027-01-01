@@ -45,10 +45,32 @@ describe('host method authorization policy', () => {
 
   it('requires an account only when secret operations target a cloud session', () => {
     for (const method of ['secrets.active', 'secrets.revoke']) {
-      expect(mayCallHostMethod(method, { cloud: false }, false), method).toBe(true)
-      expect(mayCallHostMethod(method, { cloud: true }, false), method).toBe(false)
-      expect(mayCallHostMethod(method, { cloud: true }, true), method).toBe(true)
+      const params = method === 'secrets.active'
+        ? { session: 'local-session', cloud: false }
+        : { session: 'local-session', cloud: false, secrets: [{ id: 'secret-1', thread: 'local-session' }] }
+      expect(mayCallHostMethod(method, params, false), method).toBe(true)
+      expect(mayCallHostMethod(method, { ...params, cloud: true }, false), method).toBe(false)
+      expect(mayCallHostMethod(method, { ...params, cloud: true }, true), method).toBe(true)
     }
+  })
+
+  it('prevents a local secret-revoke request from crossing session boundaries', () => {
+    expect(mayCallHostMethod('secrets.revoke', {
+      session: 'session-a', cloud: false,
+      secrets: [{ id: 'secret-1', thread: 'session-b' }],
+    }, false)).toBe(false)
+    expect(mayCallHostMethod('secrets.revoke', {
+      session: 'session-a', cloud: false,
+      secrets: [{ id: 'secret-1', thread: 'session-a' }],
+    }, false)).toBe(true)
+  })
+
+  it('rejects malformed or oversized secret-session requests', () => {
+    expect(mayCallHostMethod('secrets.active', { session: '', cloud: false }, false)).toBe(false)
+    expect(mayCallHostMethod('secrets.active', { session: 's', cloud: 'false' }, false)).toBe(false)
+    expect(mayCallHostMethod('secrets.revoke', {
+      session: 's', cloud: false, secrets: Array.from({ length: 1001 }, (_, i) => ({ id: String(i), thread: 's' })),
+    }, false)).toBe(false)
   })
 
   it('denies unclassified method names by default', () => {
