@@ -70,3 +70,12 @@ The mobile privacy-consent explanations and desktop privacy explanations now ide
 The built-in desktop “Nexus” bot, its budget, and its run history remain upstream service identities in the current code. They must not be relabelled as ALPHA QUEEN or JARVIS until their backend contracts, policy enforcement, data ownership and behavior have been replaced and tested. ALPHA's own assistant identities must not inherit upstream service semantics by changing labels alone.
 
 Validation status remains unchanged: source edits are committed, but no desktop/mobile build, typecheck, unit suite, packaged install, runtime network-isolation test or security audit has been executed in this environment.
+
+## Independent runtime contract
+
+A dedicated target contract now records the required ALPHA runtime profiles, service ownership, security boundaries, upstream retirement list and release acceptance gates:
+
+- `docs/ALPHA_INDEPENDENT_RUNTIME_CONTRACT.md`
+
+This is a specification only. It does not create an ALPHA Gateway or claim that identity, OMNIA, QUEEN enforcement, relay, release infrastructure or network isolation has been implemented. The current source still contains upstream Nexus defaults. Do not enable connected mode until ALPHA-owned endpoints and server-side authorization exist; do not remove upstream compatibility identifiers without migration tests.
+
