@@ -94,3 +94,43 @@ Inspect RPC schemas, filesystem tools, command approval, process sandbox and ses
 Add a deny-by-default ALPHA local-only policy that blocks all Gateway and cloud calls at the host boundary.
 Then implement the smallest tested local-only slice on `alpha-independent-redesign`.
 Do not alter `main`, the ALPHA Main Project, release credentials, update channels or production services.
+
+
+## Host-boundary trace: confirmed findings
+
+Inspected on `alpha-independent-redesign` in the desktop host and RPC implementation. This is source inspection, not a runtime network test.
+
+### Startup and dispatch
+
+- `apps/desktop-next/src/host/index.ts` starts `Auth`, `LocalService`, `Plans`, `Remote`, `Cloud`, `NexusAgent`, and `NewsWatch` before restoring auth and starting the local engine.
+- Startup awaits `auth.restore()`, marks restoration complete, calls `tellAccount()`, broadcasts auth state, starts plan settlement/bot initialization, and then calls `local.start()`.
+- Host RPC dispatch checks `ownHandlers` first. Only methods that fall through to `restHandlers` reach the `auth.goesWithout` rejection check. Therefore that check is not a universal host-boundary policy.
+- The host's `attach()` path handles `kind: 'speech'` separately from ordinary `req` messages and directly exposes `serveSpeech` with `context.auth.gateway`.
+
+### Confirmed Gateway-capable paths
+
+- `apps/desktop-next/src/host/rpc/code.ts`: `code.suggestCheck` directly invokes `restHandlers['agents.access']` using `auth.gateway`, bypassing the generic `answer()` no-account guard because it is an `ownHandler`.
+- `apps/desktop-next/src/host/speech.ts`: speech setup requests `/v1/chat/voice-token` from Gateway.
+- `apps/desktop-next/src/host/rpc/index.ts`: `host.state` returns the configured Gateway URL; the other local handlers mostly call the local engine, but each must still be reviewed by operation rather than trusted by its name.
+- `apps/desktop-next/src/host/rpc/secrets.ts`: cloud secret operations can obtain a cloud machine socket through Gateway; local secret operations use the local engine.
+- `apps/desktop-next/src/host/rpc/remote.ts`: exposes remote-control operations through the Remote service and needs explicit exclusion or a reviewed local-only implementation.
+
+### Local process and editor observations
+
+- `apps/desktop-next/src/host/local.ts` filters inherited `NEXUS_*` and Electron environment variables before launching the engine, but preserves selected agent binary/sandbox variables. This is useful isolation, not proof of offline behavior.
+- `engineArgs()` may pass a configured Gateway address to the engine. The configured address defaults in `settings.ts` to `https://api.nexus.inc`.
+- `apps/desktop-next/src/host/code/codex.ts` launches a local Codex executable in a temporary directory, restricts inherited environment variables, disables tools/features and web search, requests read-only sandboxing, verifies the returned configuration, and kills the process on completion/timeout. It still depends on the user's ChatGPT sign-in and OpenAI service, so it is not an offline/local-only capability.
+- `apps/desktop-next/src/host/core.ts` bridges renderer MessagePorts to WebSockets and adds the server token to the initial hello frame. Any ALPHA host policy must guard server selection before this bridge opens a socket, not merely hide renderer controls.
+
+### Consequence for ALPHA
+
+Do not implement local-only mode by toggling `NEXUS_ELECTRON_LOCAL_ONLY` or by relying on `auth.goesWithout`. The current dispatch order and separate speech path demonstrate that a single REST fallback guard cannot enforce a complete Gateway/cloud deny boundary.
+
+Before enabling an ALPHA local-only build, introduce a host-owned mode/policy checked before **all** host RPC handlers, speech ports, core WebSocket bridges, background NewsWatch/Plans/Remote/Cloud startup, and engine launch arguments. Explicitly allowlist the local engine operations required by the first slice. Add tests proving denied paths never instantiate Gateway transports or open network sockets, plus a runtime network-denial test. Do not silently disable these paths in the upstream fork without mapping their dependencies and tests.
+
+## Verification status update
+
+- Source paths above were fetched and inspected on the isolated branch.
+- No application code was changed in this investigation.
+- No typecheck, lint, unit test, Rust test, packaged build or network-isolation test was run.
+- The findings are confirmed from source structure; actual network traffic remains unmeasured.
