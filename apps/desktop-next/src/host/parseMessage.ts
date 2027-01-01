@@ -1,5 +1,5 @@
 import type { HostMethod } from './contract'
-import type { RpcCore, RpcRequest, RpcSpeech, ToHost } from './ipc'
+import type { RpcCore, RpcRequest, RpcSpeech } from './ipc'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false
@@ -13,7 +13,7 @@ const boundedValue = (root: unknown): boolean => {
   while (stack.length) {
     const { value, depth } = stack.pop()!
     if (++visited > 10_000 || depth > 12) return false
-    if (value === null || typeof value === 'boolean' || typeof value === 'number') {
+    if (value === undefined || value === null || typeof value === 'boolean' || typeof value === 'bigint' || typeof value === 'number') {
       if (typeof value === 'number' && !Number.isFinite(value)) return false
       continue
     }
