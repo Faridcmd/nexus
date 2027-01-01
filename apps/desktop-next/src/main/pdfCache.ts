@@ -11,6 +11,7 @@ export interface PdfCache {
 }
 
 const MAX_BYTES = 1 << 30
+const MAX_ENTRY_BYTES = 128 * 1024 * 1024
 const HEADER = 4
 const PAGE = /^page-\d{1,6}-\d{1,3}(\.\d{1,3})?-(light|dark|sepia)$/
 
@@ -33,7 +34,7 @@ export function pdfCache(folder: string, most = MAX_BYTES, saving = true): PdfCa
       try {
         if (!(await lstat(dir)).isDirectory()) return null
         const file = await lstat(path)
-        if (!file.isFile() || file.size > most) return null
+        if (!file.isFile() || file.size > Math.min(most, MAX_ENTRY_BYTES)) return null
         const data = await readFile(path)
         if (data.length < HEADER || data.readUInt32LE(0) !== data.length - HEADER) {
           await rm(path, { force: true })
@@ -47,7 +48,7 @@ export function pdfCache(folder: string, most = MAX_BYTES, saving = true): PdfCa
       }
     },
     async put(key, part, version, bytes) {
-      if (!saving || !valid(key, part, version) || !(bytes instanceof Uint8Array) || bytes.byteLength + HEADER > most) return
+      if (!saving || !valid(key, part, version) || !(bytes instanceof Uint8Array) || bytes.byteLength + HEADER > Math.min(most, MAX_ENTRY_BYTES)) return
       writing = writing.then(async () => {
         const dir = join(folder, key)
         await mkdir(dir, { recursive: true, mode: 0o700 })
