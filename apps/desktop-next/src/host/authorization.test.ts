@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hostMethodAccess, mayCallHostMethod } from './authorization'
+import { classifiedHostMethods, hostMethodAccess, mayCallHostMethod } from './authorization'
 
 const accountMethods = [
   'auth.switchOrg', 'code.suggestCheck', 'project.carryTrust',
@@ -27,7 +27,7 @@ describe('host method authorization policy', () => {
     for (const method of [...accountMethods, ...localMethods, 'secrets.active', 'secrets.revoke']) {
       expect(hostMethodAccess(method), method).not.toBe('deny')
     }
-    expect(new Set([...accountMethods, ...localMethods, 'secrets.active', 'secrets.revoke']).size).toBe(71)
+    expect(classifiedHostMethods).toHaveLength(71)
   })
 
   it('requires a resolved account for account-scoped methods', () => {
