@@ -59,3 +59,14 @@ This is intentionally **not** a global text replacement. Keep the upstream MIT c
 Completed in the current branch: desktop package/product title, renderer document title, installer display name and permission copy; mobile Expo display name, permission copy and package description; shortcut-panel headings/actions; sign-in headings and API-key guidance; required-notice tooltip; onboarding references; global-shortcut labels; and the desktop wordmark component. The wordmark now uses live ALPHA text rather than the inherited vector glyphs. The mobile Siri/Shortcuts display titles now say Ask ALPHA / Open ALPHA. These source edits have not yet been built or visually tested.
 
 Remaining identity work: replace the inherited desktop/mobile icon artwork with approved ALPHA assets; audit all remaining renderer surfaces and update channels; map installer/bundle IDs and deep-link schemes before any compatibility migration; and replace external Nexus legal/account/API endpoints only after ALPHA-owned services and legal pages exist. Some remaining “nexus” strings are intentionally retained as technical identifiers or names of the upstream Gateway-backed agent/service (for example internal server IDs, protocol types, app schemes, package names, and legacy API hosts). They are not ALPHA product branding and must not be renamed blindly. Continue with complete-file, reviewable edits and tests; no global rename or data-directory migration is authorized by this branding pass.
+
+
+## Subsequent ALPHA-facing cleanup
+
+The branch README has been replaced with an ALPHA foundation overview that explicitly records the fork lineage, inherited components, missing Gateway/API, unimplemented ALPHA integrations and uncompleted validation. It does not present inherited features as completed ALPHA services.
+
+The mobile privacy-consent explanations and desktop privacy explanations now identify ALPHA as the application. The mobile and desktop About screens explicitly label inherited Nexus-hosted privacy/terms pages as **legacy service** documents and state that they are not ALPHA policies. Their destinations remain unchanged because no ALPHA-owned legal/support website has been verified; do not silently redirect users to invented URLs.
+
+The built-in desktop “Nexus” bot, its budget, and its run history remain upstream service identities in the current code. They must not be relabelled as ALPHA QUEEN or JARVIS until their backend contracts, policy enforcement, data ownership and behavior have been replaced and tested. ALPHA's own assistant identities must not inherit upstream service semantics by changing labels alone.
+
+Validation status remains unchanged: source edits are committed, but no desktop/mobile build, typecheck, unit suite, packaged install, runtime network-isolation test or security audit has been executed in this environment.
