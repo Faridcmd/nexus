@@ -141,7 +141,8 @@ const handlers: Handlers<Exclude<AppMethod, keyof FilmApi>> = {
     await openInEditor(path, typeof line === 'number' && Number.isInteger(line) && line > 0 ? line : undefined)
   },
   'app.newWindow': (params) => {
-    const address = params && typeof params.address === 'string' && params.address.startsWith('/') ? params.address : undefined
+    // Only app-local routes may be placed in the fragment; reject protocol-relative and malformed paths.
+    const address = params && isPath(params.address) ? params.address : undefined
     void newWindow({ address })
   },
   'app.saveText': (params, { sender }) => {
