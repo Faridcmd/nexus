@@ -50,7 +50,12 @@ describe("the build's hosts", () => {
   it("are a fork's own when it sets them", () => {
     const fork = withHosts(expo, { NEXUS_MOBILE_LEGACY_UI_HOST: "ui.example.test", NEXUS_MOBILE_LEGACY_GATEWAY_HOST: "old.example.test", NEXUS_MOBILE_DEV_GATEWAY_HOST: "dev.example.test" });
     expect(fork.ios?.associatedDomains).toEqual(["applinks:ui.example.test", "webcredentials:ui.example.test"]);
-    expect(fork.android?.intentFilters).toBeUndefined();
+    expect(fork.android?.intentFilters).toContainEqual({
+      action: "VIEW",
+      autoVerify: true,
+      data: [{ scheme: "https", host: "ui.example.test", pathPrefix: "/a/" }],
+      category: ["BROWSABLE", "DEFAULT"],
+    });
     expect(fork.extra?.hosts).toEqual({ legacyUi: "ui.example.test", legacyGateway: "old.example.test", devGateway: "dev.example.test" });
   });
 
