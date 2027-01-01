@@ -67,7 +67,7 @@ function Organization() {
                               –
                             </span>
                           ) : one.locked ? (
-                            <span className="text-muted-foreground" title="Nexus always sends required notices, such as security changes">
+                            <span className="text-muted-foreground" title="ALPHA always sends required notices, such as security changes">
                               Always
                             </span>
                           ) : (
