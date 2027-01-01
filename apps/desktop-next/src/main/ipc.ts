@@ -38,6 +38,7 @@ import { checkForUpdates, downloadUpdate, restartToUpdate, updateChannels, updat
 import { webHandlers } from './web'
 import { ask, bringForward, held, newWindow, pageReady, pageWindows, sendAll, setGlass, showing, titleBarSymbols, unsaved } from './windows'
 import { leaveDefaultInterface } from './defaultInterface'
+import { boundedIpcParams } from './ipcValidation'
 
 // Main's side of the contract: the `app.*` calls (src/shared/contract/app.ts). One handler per method; a missing or
 // mistyped handler is a type error. A handler checks what it gets: a page that was taken over sends anything.
@@ -218,8 +219,13 @@ export function registerAppHandlers() {
         log('warn', `refused ${method} from a page that isn't the app's`)
         throw new Error('Not allowed.')
       }
+      const input = params ?? {}
+      if (!boundedIpcParams(input)) {
+        log('warn', \`refused \${method} with malformed or oversized parameters\`)
+        throw new Error('Invalid request.')
+      }
       called()
-      return (handler as (params: unknown, event: IpcMainInvokeEvent) => unknown)(params ?? {}, event)
+      return (handler as (params: unknown, event: IpcMainInvokeEvent) => unknown)(input, event)
     })
   }
   onPrefs(tellState)
