@@ -25,6 +25,7 @@ export const USUAL: DesktopPrefs = {
 }
 const MAX_MUTED = 50
 const MAX_CHOICES = 200
+const MAX_DATE = 8_640_000_000_000_000
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const flag = (value: unknown, usual: boolean) => (typeof value === 'boolean' ? value : usual)
@@ -54,7 +55,7 @@ export function readPrefs(value: unknown, usual: DesktopPrefs = USUAL): DesktopP
       finished: flag(notify.finished, usual.notify.finished),
       failed: flag(notify.failed, usual.notify.failed),
       pull: notify.pull === 'untaken' || notify.pull === 'every' || notify.pull === 'off' ? notify.pull : usual.notify.pull,
-      pausedUntil: notify.pausedUntil === null || Number.isFinite(notify.pausedUntil) ? (notify.pausedUntil as number | null) : usual.notify.pausedUntil,
+      pausedUntil: notify.pausedUntil === null || (typeof notify.pausedUntil === 'number' && Number.isSafeInteger(notify.pausedUntil) && notify.pausedUntil >= 0 && notify.pausedUntil <= MAX_DATE) ? (notify.pausedUntil as number | null) : usual.notify.pausedUntil,
       muted: Array.isArray(notify.muted) ? [...new Set(notify.muted.filter((id): id is string => typeof id === 'string' && id.length < 200))].slice(0, MAX_MUTED) : usual.notify.muted,
     },
     updates: {
