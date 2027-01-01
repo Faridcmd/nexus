@@ -378,7 +378,7 @@ it('bounds PDF reading, note, path-list and import files before parsing', async 
   await writeFile(join(own, 'pdf-reading.json'), ' '.repeat(4 * 1024 * 1024 + 1))
   expect(await open().reading('/b/book.pdf')).toBeNull()
   await mkdir(join(own, 'pdf-notes'), { recursive: true })
-    await writeFile(join(own, 'pdf-notes', 'paths.json'), ' '.repeat(12 * 1024 * 1024 + 1))
+  await writeFile(join(own, 'pdf-notes', 'paths.json'), ' '.repeat(12 * 1024 * 1024 + 1))
   await expect(open().notes({ ...book, key: other })).rejects.toThrow('size limit')
   await mkdir(join(own, 'pdf-imports'), { recursive: true })
   await writeFile(join(own, 'pdf-imports', `${key}.json`), ' '.repeat(12 * 1024 * 1024 + 1))
@@ -389,4 +389,12 @@ it('limits total decoded ink points while accepting following valid notes', asyn
   const excessive = { ...kinds[4], id: 'too-many-points', kind: { kind: 'ink', page: 1, ink: { width: 1, strokes: [Array.from({ length: 200_001 }, () => [1, 2])] } } }
   expect(await open().keepNotes(book, [excessive, ...kinds])).toBe(true)
   expect((await open().notes(book)).notes).toEqual(kinds)
+})
+it('does not charge malformed notes against the shared ink budget', async () => {
+  const { open } = await start()
+  const points = Array.from({ length: 150_000 }, () => [1, 2])
+  const malformed = { ...kinds[4], hue: 'unknown', kind: { kind: 'ink', page: 1, ink: { width: 1, strokes: [points] } } }
+  const valid = { ...kinds[4], id: 'valid-after-invalid', kind: { kind: 'ink', page: 1, ink: { width: 1, strokes: [Array.from({ length: 100_000 }, () => [3, 4])] } } }
+  expect(await open().keepNotes(book, [malformed, valid])).toBe(true)
+  expect((await open().notes(book)).notes.map(note => note.id)).toEqual(['valid-after-invalid'])
 })
