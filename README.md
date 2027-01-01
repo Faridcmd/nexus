@@ -1,253 +1,77 @@
 <p align="center">
-  <a href="https://nexus.inc">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/logo-dark.svg">
-      <img src="docs/assets/readme/logo-light.svg" width="280" alt="Nexus">
-    </picture>
-  </a>
+  <strong>ALPHA INTELLIGENCE ∞</strong>
 </p>
 
-<p align="center"><strong>The open-source coding agent for ambitious teams.</strong></p>
+<p align="center"><strong>Beyond Intelligence. Beyond Limits.</strong></p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-dark.png">
-    <img src="docs/assets/readme/hero-light.png" width="830" alt="The Nexus desktop app: the sidebar with sessions grouped by project, a Claude Code session that fixed a flaky checkout test, and the side pane with the changes.">
-  </picture>
+  <em>Independent ALPHA workbench foundation — desktop, mobile and command-line surfaces.</em>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-111113?style=flat-square" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/macOS%20%7C%20Linux%20%7C%20Windows-111113?style=flat-square" alt="Runs on macOS, Linux and Windows">
-  <a href="https://github.com/nexus-xyz/nexus/stargazers"><img src="https://img.shields.io/github/stars/nexus-xyz/nexus?style=flat-square&color=111113" alt="GitHub stars"></a>
+  <img src="https://img.shields.io/badge/status-foundation%20in%20adaptation-111113?style=flat-square" alt="Foundation in adaptation">
 </p>
 
-<h3 align="center">
-  <a href="https://nexus.inc/download">Download</a> &nbsp;·&nbsp;
-  <a href="https://nexus.inc">Website</a> &nbsp;·&nbsp;
-  <a href="https://nexus.inc/docs">Docs</a> &nbsp;·&nbsp;
-  <a href="CONTRIBUTING.md">Contribute</a> &nbsp;·&nbsp;
-  <a href="https://github.com/nexus-xyz/nexus/discussions">Discussions</a> &nbsp;·&nbsp;
-  <a href="https://x.com/nexusinc">X</a>
-</h3>
+---
 
-Nexus is one place for all your coding agents. Run Claude Code, Codex, Grok, OpenCode, Antigravity, Muse Code and Mistral Vibe side by side.
-Run agents unmodified on your computer. Claude Code, Codex, OpenCode and Nexus's own agent also run on cloud machines.
-Mistral Vibe runs on your computer only.
-Every session gets a workbench with a browser, a terminal, files and changes.
-You can follow and answer synced sessions from your phone.
+## What this repository is
 
-This repository holds the desktop app for macOS, Linux and Windows, the `nexus` command line, and the phone app.
-The desktop app is built with Electron. Its sessions run in a separate Rust service, so they go on when a window closes.
+This repository is being adapted into a technical foundation for **ALPHA INTELLIGENCE ∞**. It contains inherited desktop, mobile, command-line, Rust workbench and TypeScript-kit code. The goal is to reuse suitable engineering foundations while replacing product-facing identity and integrating them with ALPHA's own services and governance.
 
-<!--
-  Demo video goes here: a short GIF or MP4 of one session from prompt to merged pull request.
-  Put the file under docs/assets/readme/ and embed it with a relative path.
--->
+**This is not yet a completed or independently deployable ALPHA product.** Branding work has begun, but important upstream service dependencies, release infrastructure, application identifiers, icons, security boundaries and integration tests remain.
 
-## Install
+## Product architecture
 
-Sign in to use Nexus online. To run local agents without an account, choose **Continue without an account**.
+ALPHA's intended authority boundaries are:
 
-**Desktop app.** Download a package for your platform from the [download page](https://nexus.inc/download),
-or install it with one command.
+- **ALPHA QUEEN** — central policy, governance, approvals and coordination authority.
+- **OMNIA** — shared model/provider abstraction and controlled execution layer.
+- **JARVIS** — personal assistant experience operating within ALPHA's permissions; not a competing orchestration authority.
+- **ALPHA Workbench** — desktop/mobile/CLI interaction surfaces for approved local work and agent sessions.
+- **ALPHA Main Project** — source of truth for product identity, user accounts, authorization, persistent user data, billing, quotas and audit governance.
 
-On macOS or Linux:
+The workbench must not create a second user database, billing ledger or independent privileged identity system. Any future service integration must use an explicit, authenticated ALPHA-owned contract and enforce QUEEN policy on the server side.
 
-```sh
-curl -fsSL https://raw.githubusercontent.com/nexus-xyz/nexus/main/apps/desktop/packaging/install/install.sh | sh
-```
+## Current adaptation status
 
-On Windows, in PowerShell:
+| Area | Status |
+|---|---|
+| Product-facing desktop and mobile labels | Partially adapted to ALPHA |
+| ALPHA architecture and dependency documentation | Added |
+| Desktop local-workbench isolation | Under security review; not proven offline |
+| Independent ALPHA Gateway/API | Not implemented |
+| ALPHA identity and authorization integration | Not implemented |
+| OMNIA provider/model routing integration | Not implemented |
+| QUEEN approval enforcement for every privileged action | Not implemented |
+| ALPHA-owned release/update infrastructure | Not implemented |
+| Final app icons, bundle IDs and deep links | Not migrated |
+| Full build, runtime, security and platform validation | Not completed |
 
-```powershell
-irm https://raw.githubusercontent.com/nexus-xyz/nexus/main/apps/desktop/packaging/install/install.ps1 | iex
-```
+Do not interpret inherited capabilities as active ALPHA integrations. Gateway-backed cloud sessions, account services, provider credentials, speech, remote control, updates and billing remain upstream-dependent until explicitly replaced and tested.
 
-The command installs the latest stable release and checks its SHA-256. Run it again to update.
+## Development principles
 
-**Command line.** Install the `nexus` command on macOS or Linux:
+1. Preserve existing architecture and data until a reviewed migration proves a replacement safe.
+2. Keep privileged actions fail-closed and require server-side authorization.
+3. Treat local execution, file access, process lifecycle, network access and credentials as separate security boundaries.
+4. Never claim an integration, test, build or release is complete without recorded evidence.
+5. Keep paid services, production changes, credential changes, public releases and destructive operations behind explicit Founder approval.
+6. Retain all applicable copyright, MIT permission, third-party license and attribution notices.
 
-```sh
-curl -fsSL https://nexus.inc/install.sh | bash
-```
+## Repository lineage and licensing
 
-On Windows, in PowerShell:
+This is an adaptation of the public [Nexus repository](https://github.com/nexus-xyz/nexus), maintained here as a fork while ALPHA-specific work is evaluated. The project name and product experience are being changed; this does not erase the source history or transfer authorship of inherited code.
 
-```powershell
-irm https://api.nexus.inc/install.ps1 | iex
-```
+The repository's [MIT license](LICENSE), [NOTICE](NOTICE), third-party license files and applicable upstream attribution must remain intact. Review those files before redistribution.
 
-**Phone.** [The mobile app](#the-mobile-app) is in `apps/mobile`, and you can build it from this repository.
+## Project documents
 
-The desktop app’s host process connects to Nexus Gateway and to the local `nexus-host` engine.
-The `nexus` CLI talks to it through the `nexus-client` crate.
-Point either at another Gateway with the `NEXUS_URL` environment variable.
+- [ALPHA engineering adoption plan](docs/ALPHA_ENGINEERING_ADOPTION_PLAN.md)
+- [Capability and dependency matrix](docs/ALPHA_CAPABILITY_AND_DEPENDENCY_MATRIX.md)
+- [Gateway dependency register](docs/ALPHA_GATEWAY_DEPENDENCY_REGISTER.md)
+- [Local workbench first slice and security findings](docs/ALPHA_LOCAL_WORKBENCH_FIRST_SLICE.md)
 
-## Features
+## Readiness
 
-<table>
-<tr>
-<td width="50%" valign="top">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/agents-dark.png">
-    <img src="docs/assets/readme/agents-light.png" width="100%" alt="The model picker: your Claude and ChatGPT accounts, the models of the chosen one, and how hard it thinks.">
-  </picture>
-  <h3>Every agent, one place</h3>
-  <p>Run Claude Code, Codex, Grok, OpenCode, Antigravity, Muse Code and Mistral Vibe in parallel sessions. Pick the agent and model per session. Pay with your own plan or your team's budget, where the agent supports it.</p>
-</td>
-<td width="50%" valign="top">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/workbench-dark.png">
-    <img src="docs/assets/readme/workbench-light.png" width="100%" alt="The Changes tab beside a session, with the diff of each file.">
-  </picture>
-  <h3>A workbench beside every session</h3>
-  <p>Check the agent's work without leaving the conversation: a browser, terminals, files and changes, and the session's GitHub pull request with its checks, reviews and review threads.</p>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/sessions-dark.png">
-    <img src="docs/assets/readme/sessions-light.png" width="100%" alt="The sidebar with bots, and with projects that each list their sessions.">
-  </picture>
-  <h3>Sessions grouped by project</h3>
-  <p>Every session lives under its project, so you can see at a glance what each agent is working on and pick up where you left off.</p>
-</td>
-<td width="50%" valign="top">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/anywhere-dark.png">
-    <img src="docs/assets/readme/anywhere-light.png" width="100%" alt="The menu that picks where a session runs: this computer, a cloud machine, a new worktree or the project folder.">
-  </picture>
-  <h3>On your computer or in the cloud</h3>
-  <p>Run a session on this computer, with your files and tools, or on a cloud machine that keeps working when your laptop sleeps.</p>
-</td>
-</tr>
-</table>
-
-**Also in the box:**
-
-- **[Share secrets with coding agents](docs/guides/secrets.md).** Provide a credential outside chat and revoke access to its file.
-- **Follow from your phone.** The phone app lists the same sessions as the desktop, so you can answer an agent or allow a command from anywhere.
-- **Sign in once.** A browser-approved device flow, with the token kept in the operating system's credential store.
-- **Ask without a project.** Open a session with no project to ask a question or think something through. Pick a model, or leave it on Auto.
-- **Always one shortcut away.** The app lives in the tray or menu bar, and opens a small ask window from a global shortcut.
-- **Open source.** The desktop app, the command line and the mobile app are MIT licensed.
-
-## How it works
-
-The desktop app is in `apps/desktop-next`. Its page is a React app that also runs in a browser.
-Sessions on your computer run in `nexus-host`, a Rust service that goes on when the window closes.
-The app and the service speak one protocol, and cloud machines run the same service.
-Session logic is in the `nexus-workbench` crate. Calls to the Gateway from Rust go through `nexus-client`.
-[ARCHITECTURE.md](ARCHITECTURE.md) maps the repository.
-The app's own [guide](apps/desktop-next/docs/ARCHITECTURE.md) says how it is built.
-
-| Path | What it is |
-| --- | --- |
-| `apps/desktop-next` | Nexus Desktop, on Electron, and its page in a browser. Its [README](apps/desktop-next/README.md) says how to run it. |
-| `apps/cli` | The `nexus` CLI. See [The `nexus` CLI](#the-nexus-cli). |
-| `apps/mobile` | The phone app. See [The mobile app](#the-mobile-app). |
-| `packages/kit` | `@nexus/kit`, the TypeScript kit the phone app and the desktop page use. |
-| `crates/` | The shared Rust crates. See [Crates](#crates). |
-
-## Build from source
-
-To run the desktop app, follow [its start guide](apps/desktop-next/docs/START.md). It needs Node 22.12 or newer, and no Rust.
-To install a release, see [apps/desktop-next/docs/INSTALL.md](apps/desktop-next/docs/INSTALL.md).
-
-The Rust crates and the CLI use Rust 1.100, installed with [rustup](https://rustup.rs). `rust-toolchain.toml` pins it,
-so rustup installs it the first time you run `cargo` in the repository.
-
-## The `nexus` CLI
-
-`apps/cli` is the `nexus` command-line tool. It signs in to Nexus, asks models questions, starts coding agents
-(`nexus claude`, `nexus codex`), manages a team's settings, and runs the Nexus MCP server (`nexus mcp`).
-It uses the Rust toolchain above. It needs no desktop UI packages.
-
-Build and run it from the repository root:
-
-```sh
-cargo run -p nexus-cli --locked -- help
-```
-
-Build it on its own, with `-p nexus-cli`, not with `--workspace`. The desktop engine turns on features of shared crates
-that the CLI leaves off, so a workspace build gives a different CLI.
-
-## Crates
-
-The crates in `crates/` are shared by the desktop engine, the CLI and the other Nexus apps.
-Seven are meant for crates.io (`publish = ["crates-io"]`). None is published there yet.
-
-| Crate | What it is |
-| --- | --- |
-| [`nexus-client`](crates/nexus-client) | The client core for the Nexus API: HTTP, sign-in, config, streaming. |
-| [`nexus-client-core`](crates/nexus-client-core) | The portable Gateway client core: paths, answer types, errors and the chat stream. |
-| [`nexus-agents`](crates/nexus-agents) | The coding agents Nexus launches, and the facts about each one. |
-| [`nexus-providers`](crates/nexus-providers) | How a coding agent's session is reached and paid. Plain values, no I/O. |
-| [`nexus-local-agents`](crates/nexus-local-agents) | What this machine has of each coding agent: binary, version, sign-in. |
-| [`nexus-agent-memory`](crates/nexus-agent-memory) | Local memory notes that coding agents share. |
-| [`nexus-credentials`](crates/nexus-credentials) | Credential names and delivery rules for Nexus cloud machines and Desktop. |
-
-The other crates (`nexus-workbench`, `nexus-host`, `nexus-remote`, `nexus-protocol` and the other `nexus-desktop-*` and helper crates) are
-internal to this repository and are not published. Each of the seven has a README.
-
-## The mobile app
-
-`apps/mobile` is Nexus for iPhone and Android: an Expo (React Native) app on the same Gateway, through the TypeScript
-kit in `packages/kit`. [apps/mobile/README.md](apps/mobile/README.md) describes it.
-
-```sh
-cd apps/mobile
-npm ci
-npx expo run:ios       # needs Xcode; or run:android with Android Studio
-```
-
-The store accounts, the Nexus icon and Nexus's own hosts are not in this repository. `app.config.ts` reads the
-accounts and hosts from the environment (`NEXUS_MOBILE_*`), so a build from here runs under your own, with Expo's
-default icon.
-
-The kit's and the app's tests run at the repository root:
-
-```sh
-npm ci
-npm test                                 # vitest: packages/kit and apps/mobile
-npm run typecheck:kit
-(cd apps/mobile && npm run typecheck)
-```
-
-Nexus's store builds come from a run by hand on `main` (`.github/workflows/mobile-release.yml`), which makes the
-`mobile-v*` tag. Anyone with write access starts one (`apps/mobile/README.md`, "Releases").
-
-### The kit as a dependency
-
-Other repositories depend on `@nexus/kit` at a fixed commit of this repository. Each push to `main` that changes
-`packages/kit` publishes the release `kit-<commit sha>`, with `npm pack` of the kit as its asset `nexus-kit.tgz`
-(`.github/workflows/kit-release.yml`). A repository pins it in its `package.json` and lets its lockfile record the
-asset's integrity:
-
-```json
-"@nexus/kit": "https://github.com/nexus-xyz/nexus/releases/download/kit-<commit sha>/nexus-kit.tgz"
-```
-
-To bump a pin, change the sha to a newer `kit-*` release and run `npm install`.
-GitHub marks each `kit-*` release as a prerelease, which sets it apart from the apps on the Releases tab. The download URL is the same.
-
-## Contributing
-
-We welcome bug reports, fixes and features. Anyone may open a pull request.
-Only members of Nexus (the [nexus-xyz](https://github.com/nexus-xyz) organization on GitHub) merge them.
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first.
-All participants follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-For help, see [SUPPORT.md](SUPPORT.md). To find release notes, see [CHANGELOG.md](CHANGELOG.md). [RELEASING.md](RELEASING.md) says how each artifact is released.
-To report a security problem, follow [SECURITY.md](SECURITY.md).
-What the app sends over the network, and how to turn error reports off, is in [PRIVACY.md](PRIVACY.md).
-Project decisions are described in [GOVERNANCE.md](GOVERNANCE.md).
-
-## License
-
-Nexus Desktop, the command line and the mobile app are licensed under the [MIT license](LICENSE).
-Third-party code keeps its own license. Its notices are in [NOTICE](NOTICE).
-The Nexus name and logo are not covered by that license. See [TRADEMARKS.md](TRADEMARKS.md).
-The screenshots in `docs/assets/readme/` use demo data. Where they show other companies' agent logos, it is only to
-name the agents the app runs. Those logos belong to their owners.
+This branch is an engineering adaptation workspace, not a release channel. No production deployment or public ALPHA release is authorized by the presence of this code.
