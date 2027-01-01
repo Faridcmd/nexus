@@ -49,3 +49,12 @@ Evaluate the complete Nexus codebase as a technical foundation for an independen
 - Finish inventory and license/dependency review.
 - Identify which functions depend on Nexus Gateway and estimate a self-hosted or ALPHA-native replacement boundary.
 - Confirm target private repository owner before any repository transfer/import.
+
+
+## Product identity migration policy
+
+The desktop-facing product label is ALPHA INTELLIGENCE ∞. The first branding pass updates the Electron package `productName` and description, renderer document title, packaged application display name, and user-facing macOS permission descriptions.
+
+This is intentionally **not** a global text replacement. Keep the upstream MIT copyright/license and third-party notices intact. Keep source-provenance references and upstream compatibility identifiers (including `NEXUS_*` environment/config keys, upstream API hosts, legacy data paths, protocol scheme, bundle/app identifiers, and package-internal names) until each is mapped to a safe ALPHA-owned replacement with migration and compatibility tests. Do not remove or rewrite upstream attribution to imply original authorship.
+
+Remaining identity work: audit visible renderer menus, onboarding, notifications, tray/menu labels, update channels, icons, installer metadata, and protocol/deep-link handling; then update them in small tested groups. No global rename or data-directory migration is authorized by this branding pass.
